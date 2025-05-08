@@ -16,6 +16,9 @@ find_package(catkin REQUIRED COMPONENTS
   geometry_msgs
 )
 
+set(PYTHON_EXECUTABLE "/opt/lejurobot/kuavo-wifi-announce/venv/bin/python3")
+find_package(PythonInterp REQUIRED)
+
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
 
