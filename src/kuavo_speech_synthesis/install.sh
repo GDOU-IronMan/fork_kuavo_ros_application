@@ -68,15 +68,6 @@ while [[ $# -gt 0 ]]; do
         ;;
   esac
 done
-
-if [[ "$robot_name" == "" ]]; then
-  echo_error "Error: --robot-name is required. Please specify the robot name."
-  usage
-  exit 1
-fi
-
-echo_warn "\n🤖 ROBOT_NAME: $robot_name\n"
-
 # @@@ DEPENDENCIES!
 echo_warn "✅ Installing dependencies..."
 sudo apt-get update || { echo_error "apt-get update failed, exiting..."; exit 1; }
@@ -164,6 +155,21 @@ if [ $? -ne 0 ]; then
     rm -f $tts_model_file
     exit 1
 fi
+
+
+# 更换/opt/lejurobot下所有文件的用户组为 kuavo:kuavo
+echo_info "✅ 更改文件所有权为 kuavo:kuavo..."
+if [ -d "/opt/lejurobot" ]; then
+    chown -R kuavo:kuavo /opt/lejurobot
+    if [ $? -ne 0 ]; then
+        echo_error "更改文件所有权失败！"
+        exit 1
+    fi
+    echo_success "🎉 成功更改 /opt/lejurobot 下所有文件的所有权为 kuavo:kuavo"
+else
+    echo_warn "目录 /opt/lejurobot 不存在，跳过所有权更改"
+fi
+
 
 #@@@ END! 
 end_time=$(date +%s)
