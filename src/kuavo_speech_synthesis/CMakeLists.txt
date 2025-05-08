@@ -16,6 +16,8 @@ find_package(catkin REQUIRED COMPONENTS
   geometry_msgs
 )
 
+# 指定虚拟环境的模型需求的 python3 解释器和库
+# 如果虚拟环境不存在，请先安装虚拟环境  
 set(PYTHON_EXECUTABLE "/opt/lejurobot/kuavo-wifi-announce/venv/bin/python3")
 find_package(PythonInterp REQUIRED)
 
