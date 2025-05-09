@@ -37,7 +37,7 @@ bool success
     rosservice call /speech_synthesis "data: '你好'"
 ```
 ### 结果
-- 本项目会自动合成音频并播放
+- 本项目会自动合成音频，可以搭配 kuavo_audio_player 项目进行语音的播放。
 
 ## 注意
 - 由于模型较大，每次第一次使用加载模型可能需要  5～10 秒的加载时间，请耐心等待。

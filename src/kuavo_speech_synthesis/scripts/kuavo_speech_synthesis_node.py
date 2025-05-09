@@ -57,8 +57,8 @@ class SpeechSynthesisNode:
                 frame_rate = wav_file.getframerate()
                 n_frames = wav_file.getnframes()
             
-                rospy.loginfo(f"WAV文件信息: 通道数={channels}, 采样宽度={sample_width}, "
-                         f"采样率={frame_rate}, 总帧数={n_frames}")
+                # rospy.loginfo(f"WAV文件信息: 通道数={channels}, 采样宽度={sample_width}, "
+                #          f"采样率={frame_rate}, 总帧数={n_frames}")
                 # 读取所有音频数据
                 audio_data = wav_file.readframes(n_frames)
         if sample_width == 2:  # 16-bit音频
@@ -86,7 +86,7 @@ class SpeechSynthesisNode:
 
             # 发布消息
             self.audio_pub.publish(msg)
-            rospy.loginfo(f"发布音频块 {i//self.chunk_size + 1}, 大小: {len(chunk)}")
+            # rospy.loginfo(f"发布音频块 {i//self.chunk_size + 1}, 大小: {len(chunk)}")
             
             self.rate.sleep()
     def run(self):
