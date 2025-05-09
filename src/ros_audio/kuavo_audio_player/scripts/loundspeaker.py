@@ -11,10 +11,12 @@ except ImportError:
     os.system(command)  
     import pyaudio
 from std_msgs.msg import Int16MultiArray
+from std_msgs.msg import Bool
 from kuavo_audio_player.srv import playmusic, playmusicResponse
 import os
 import subprocess
 import time
+import signal
 audio_path = "/home/lab/.config/lejuconfig/music"
 
 class MusicPlayerNode:
@@ -27,6 +29,7 @@ class MusicPlayerNode:
         self.service = rospy.Service('play_music', playmusic, self.play_music_callback)
         self.music_directory = audio_path
         self.audio_subscriber = rospy.Subscriber('audio_data', Int16MultiArray, self.audio_callback, queue_size=10)
+        self.stop_music_subscriber = rospy.Subscriber('stop_music', Bool, self.stop_music_callback, queue_size=10)   
         rospy.loginfo("已创建 audio_data 话题的订阅者")
 
         # 初始化 PyAudio 播放
@@ -36,6 +39,7 @@ class MusicPlayerNode:
         self.empty_count = 0
         self.rate = 16000
         self.channels = 1
+        self.current_music_process = []  # 记录当前播放音乐的进程
 
         self.p = pyaudio.PyAudio()
         self.stream = self.p.open(format=pyaudio.paInt16,
@@ -103,33 +107,50 @@ class MusicPlayerNode:
             return False
 
     def play_music_callback(self, req):
-        try:
+        try:   
             music_file = os.path.join(self.music_directory, f"{req.music_number}")
             play_command = ['play', '-q', music_file]
-            subprocess.call(play_command)
-            rospy.loginfo(f"播放本地音乐 {music_file}，音量 {req.volume}%")
+            self.current_music_process.append(subprocess.Popen(play_command))
+            rospy.loginfo(f"播放本地音乐 {music_file}，音量 {req.volume}%，进程ID: {self.current_music_process[-1].pid}")
             return playmusicResponse(success_flag=True)
         except Exception as e:
             rospy.logerr(f"播放音乐出错: {str(e)}")
             return playmusicResponse(success_flag=False)
 
-    def stop_music(self):
+    def stop_music_callback(self, msg):
         """
         停止当前正在播放的音乐
         """
-        try:
-            # 使用系统命令停止所有正在播放的音乐
-            stop_command = ['killall', 'play']
-            subprocess.call(stop_command)
-            rospy.loginfo("已停止所有正在播放的音乐")
-            self.buffer_queue.queue.clear()
-            return True
-        except Exception as e:
-            rospy.logerr(f"停止音乐时出错: {str(e)}")
-            return False
+        if msg.data:
+            try:
+                # 如果有记录的音乐进程，直接终止该进程
+                if self.current_music_process is not None:
+                    for process in self.current_music_process:
+                        if process.poll() is None:  # 检查进程是否仍在运行
+                           kill_command = ['kill', '-9', str(process.pid)]
+                           subprocess.call(kill_command)    
+                           rospy.loginfo(f"已停止音乐进程 PID: {process.pid}")
+                    self.current_music_process = []
+                else:
+                    # 使用系统命令停止所有正在播放的音乐（备用方法）
+                    stop_command = ['killall', 'play']
+                    subprocess.call(stop_command)
+                    rospy.loginfo("已停止所有正在播放的音乐")
+                
+                self.buffer_queue.queue.clear()
+                return True
+            except Exception as e:
+                rospy.logerr(f"停止音乐时出错: {str(e)}")
+                return False
 
     def shutdown(self):
         self.playing = False
+        # 停止可能正在运行的音乐进程
+        if self.current_music_process is not None:
+            try:
+                os.kill(self.current_music_process.pid, signal.SIGTERM)
+            except:
+                pass
         self.stream.stop_stream()
         self.stream.close()
         self.p.terminate()
