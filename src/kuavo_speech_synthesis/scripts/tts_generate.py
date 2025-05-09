@@ -46,9 +46,9 @@ class TTSGenerator:
             print(f"TTSGenerator Generating TTS time cost: {load_time:.2f} seconds")
 
             # write to file.       
-            with open(f'{filepath}', 'wb') as f:
-                f.write(wav)
-                return True
+            # with open(f'{filepath}', 'wb') as f:
+            #     f.write(wav)
+            return True,wav
         except Exception as e:
             print(f"TTSGenerator generate Error: {e}")  
               
