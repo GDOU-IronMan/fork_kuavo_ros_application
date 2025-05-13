@@ -26,7 +26,7 @@ class MusicPlayerNode:
 
         rospy.init_node('music_player_node')
         self.service = rospy.Service('play_music', playmusic, self.play_music_callback)
-        self.music_directory = rospy.get_param('music_path')
+        self.music_directory = rospy.get_param('music_path', "/home/kuavo/.config/lejuconfig/music")
         self.audio_subscriber = rospy.Subscriber('audio_data', Int16MultiArray, self.audio_callback, queue_size=10)
         self.stop_music_subscriber = rospy.Subscriber('stop_music', Bool, self.stop_music_callback, queue_size=10)   
         rospy.loginfo("已创建 audio_data 话题的订阅者")
