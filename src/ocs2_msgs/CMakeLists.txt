@@ -9,80 +9,25 @@ find_package(catkin REQUIRED
 
 add_message_files(
   FILES
-    AprilTagDetectionArray.msg
-    AprilTagDetection.msg
-    armHandPose.msg
-    armPoseWithTimeStamp.msg
-    armTargetPoses.msg
-    constraint.msg
-    controller_data.msg
-    dexhandCommand.msg
-    dexhandTouchState.msg
-    endEffectorData.msg
-    footPose.msg
-    footPoseTargetTrajectories.msg
-    gaitTimeName.msg
-    gestureInfo.msg
-    gestureTask.msg
-    handPose.msg
-    headBodyPose.msg
-    ikSolveError.msg
-    ikSolveParam.msg
-    imuData.msg
-    jointCmd.msg
-    jointData.msg
-    lagrangian_metrics.msg
-    lejuClawCommand.msg
-    lejuClawState.msg
-    Metadata.msg
-    mode_schedule.msg
-    mpc_flattened_controller.msg
+    mpc_state.msg
     mpc_input.msg
+    mode_schedule.msg
     mpc_observation.msg
     mpc_performance_indices.msg
-    mpc_solver_data.msg
-    mpc_state.msg
     mpc_target_trajectories.msg
+    controller_data.msg
+    mpc_flattened_controller.msg
+    lagrangian_metrics.msg
     multiplier.msg
-    questJoySticks.msg
-    recordArmHandPose.msg
-    robotArmQVVD.msg
-    robotHandPosition.msg
-    robotHeadMotionData.msg
-    robotState.msg
-    sensorsData.msg
-    switchGaitByName.msg
-    touchSensorStatus.msg
-    twoArmHandPoseCmd.msg
-    twoArmHandPose.msg
-    yoloDetection.msg
-    yoloOutputData.msg
+    constraint.msg
+    footPose.msg
+    footPoseTargetTrajectories.msg
 )
 
 add_service_files(
   FILES
-    changeArmCtrlModeKuavo.srv
-    changeArmCtrlMode.srv
-    changeTorsoCtrlMode.srv
-    controlLejuClaw.srv
-    enableHandTouchSensor.srv
-    fkSrv.srv
-    footPoseTargetTrajectoriesSrv.srv
-    gestureExecute.srv
-    gestureExecuteState.srv
-    gestureList.srv
-    getCurrentGaitName.srv
-    handForceLevel.srv
-    jointMoveTo.srv
-    playmusic.srv
-    recordmusic.srv
     reset.srv
-    setHwIntialState.srv
-    setMotorEncoderRoundService.srv
-    setTagId.srv
     singleStepControl.srv
-    twoArmHandPoseCmdSrv.srv
-  
 )
 
 generate_messages(
