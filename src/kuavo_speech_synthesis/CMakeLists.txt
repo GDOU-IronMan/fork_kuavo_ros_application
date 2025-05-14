@@ -240,5 +240,6 @@ install(DIRECTORY launch
 
 catkin_install_python(PROGRAMS
   scripts/kuavo_speech_synthesis_node.py
+  scripts/kuavo_speech_synthesis_node_arm.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
