@@ -18,8 +18,22 @@ find_package(catkin REQUIRED COMPONENTS
 
 # 指定虚拟环境的模型需求的 python3 解释器和库
 # 如果虚拟环境不存在，请先安装虚拟环境  
-set(PYTHON_EXECUTABLE "/opt/lejurobot/kuavo-wifi-announce/venv/bin/python3")
-find_package(PythonInterp REQUIRED)
+# 检查系统架构
+execute_process(
+  COMMAND uname -m
+  OUTPUT_VARIABLE ARCHITECTURE
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+
+# 如果是X86架构，则指定Python环境
+if(${ARCHITECTURE} MATCHES "x86_64")
+  message(STATUS "检测到X86架构，使用指定的Python环境")
+  set(PYTHON_EXECUTABLE "/opt/lejurobot/kuavo-wifi-announce/venv/bin/python3")
+else()
+  message(STATUS "检测到非X86架构: ${ARCHITECTURE}，使用系统默认Python")
+  # 使用系统默认的Python
+  find_package(PythonInterp 3 REQUIRED)
+endif()
 
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
@@ -226,5 +240,6 @@ install(DIRECTORY launch
 
 catkin_install_python(PROGRAMS
   scripts/kuavo_speech_synthesis_node.py
+  scripts/kuavo_speech_synthesis_node_arm.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
