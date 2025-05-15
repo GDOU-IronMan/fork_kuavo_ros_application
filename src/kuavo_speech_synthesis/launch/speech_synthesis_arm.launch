@@ -5,6 +5,7 @@
     <group unless="$(eval arg('speech_synthesis') == 'disable')">
         <!-- 启动 语音合成服务 -->
         <node pkg="kuavo_speech_synthesis" type="kuavo_speech_synthesis_node_arm.py" name="speech_synthesis" output="screen"/>
+        <param name="voice_sid" type="int" value="52" />
     </group>
 
 </launch>

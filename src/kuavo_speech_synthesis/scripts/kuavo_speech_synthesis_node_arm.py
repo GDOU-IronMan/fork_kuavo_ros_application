@@ -20,38 +20,40 @@ except ImportError:
     os.system("pip install --upgrade soundfile librosa scipy")
 import soundfile as sf
 
-class matcha_tts:
+current_dir = os.path.dirname(os.path.abspath(__file__))
+model_path = os.path.join(current_dir, "../model/sherpa-onnx")
+model_url = "https://kuavo.lejurobot.com/statics/kokoro-multi-lang-v1_0.tar.bz2"
+class sherpa_onnx_tts:
     def __init__(self):
         # 设置模型路径
         # 获取当前节点的路径
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        model_path = os.path.join(current_dir, "../model/sherpa-onnx")
-        self.check_model_files(model_path)
-        rule_fsts = ",".join([
-            os.path.join(model_path, "./matcha-icefall-zh-baker/phone.fst"),
-            os.path.join(model_path, "./matcha-icefall-zh-baker/date.fst"),
-            os.path.join(model_path, "./matcha-icefall-zh-baker/number.fst"),
-        ])
+        self.check_model_files(model_path,"kokoro-multi-lang-v1_0",model_url)
+        self.sid = rospy.get_param("voice_sid", 52)
+        
+        # 使用kokoro模型配置
+        kokoro_model_path = os.path.join(model_path, "kokoro-multi-lang-v1_0")
+        
         tts_config = sherpa_onnx.OfflineTtsConfig(
         model=sherpa_onnx.OfflineTtsModelConfig(
-            matcha=sherpa_onnx.OfflineTtsMatchaModelConfig(
-                acoustic_model=os.path.join(model_path, "./matcha-icefall-zh-baker/model-steps-3.onnx"),
-                vocoder=os.path.join(model_path, "vocos-22khz-univ.onnx"),
-                lexicon=os.path.join(model_path, "./matcha-icefall-zh-baker/lexicon.txt"),
-                tokens=os.path.join(model_path, "./matcha-icefall-zh-baker/tokens.txt"),
-                dict_dir=os.path.join(model_path, "./matcha-icefall-zh-baker/dict"),
+            kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
+                model=os.path.join(kokoro_model_path, "model.onnx"),
+                voices=os.path.join(kokoro_model_path, "voices.bin"),
+                tokens=os.path.join(kokoro_model_path, "tokens.txt"),
+                data_dir=os.path.join(kokoro_model_path, "espeak-ng-data"),
+                dict_dir=os.path.join(kokoro_model_path, "dict"),
+                lexicon=os.path.join(kokoro_model_path, "lexicon-us-en.txt") + "," + 
+                        os.path.join(kokoro_model_path, "lexicon-zh.txt"),
             ),
             provider="cpu",
             debug=False,
-            num_threads=1,
+            num_threads=2,
         ),
-        rule_fsts=rule_fsts,
-        max_num_sentences=2,
+        max_num_sentences=1,
         )
         self.tts = sherpa_onnx.OfflineTts(tts_config)
     
     def generate_text_to_speech(self, text):
-        audio = self.tts.generate(text, sid=0, speed=1.0)
+        audio = self.tts.generate(text, sid=self.sid, speed=1.0)
         if len(audio.samples) == 0:
             print("生成音频时出错。请阅读之前的错误消息。")
             return False,None
@@ -69,22 +71,21 @@ class matcha_tts:
         wav_bytes = wav_buffer.getvalue()
         return True,wav_bytes
 
-    def check_model_files(self,model_path):
-         # 检查matcha-icefall-zh-baker文件夹是否存在
-        matcha_dir = os.path.join(model_path, "matcha-icefall-zh-baker")
+    def check_model_files(self,model_path,model_type,model_url):
+         # 检查kokoro-multi-lang-v1_0文件夹是否存在
+        matcha_dir = os.path.join(model_path, model_type)
         if not os.path.exists(matcha_dir):
-            rospy.logerr(f"matcha-icefall-zh-baker文件夹不存在于路径 {model_path}")
+            rospy.logerr(f"{model_type}文件夹不存在于路径 {model_path}")
             # 如果模型文件夹不存在，则下载并解压模型文件
             try:
-                rospy.loginfo("正在下载matcha-icefall-zh-baker模型文件...")
-                model_url = "https://kuavo.lejurobot.com/statics/matcha-icefall-zh.tar.xz"
+                rospy.loginfo(f"正在下载{model_type}模型文件...")
                 response = requests.get(model_url, stream=True)
                 if response.status_code == 200:
                     # 创建下载目录
                     os.makedirs(model_path, exist_ok=True)
                     
                     # 下载压缩包
-                    tar_path = os.path.join(model_path, "matcha-icefall-zh.tar.xz")
+                    tar_path = os.path.join(model_path, "kokoro-multi-lang-v1_0.tar.bz2")
                     with open(tar_path, 'wb') as f:
                         for chunk in response.iter_content(chunk_size=8192):
                             f.write(chunk)
@@ -92,24 +93,8 @@ class matcha_tts:
                     rospy.loginfo(f"模型文件下载完成，正在解压到 {model_path}")
                     
                     # 解压文件
-                    with tarfile.open(tar_path, "r:xz") as tar:
+                    with tarfile.open(tar_path, "r:bz2") as tar:
                         tar.extractall(path=model_path)
-                    
-                    # 检查是否有嵌套的压缩包需要解压
-                    nested_tar_files = []
-                    for root, dirs, files in os.walk(model_path):
-                        for file in files:
-                            if file.endswith('.tar.bz2') or file.endswith('.tar.gz') or file.endswith('.tar'):
-                                nested_tar_files.append(os.path.join(root, file))
-                    
-                    # 解压嵌套的压缩包
-                    for nested_tar in nested_tar_files:
-                        rospy.loginfo(f"发现嵌套压缩包: {nested_tar}，正在解压...")
-                        with tarfile.open(nested_tar, "r:*") as tar:
-                            tar.extractall(path=os.path.dirname(nested_tar))
-                        # 删除嵌套的压缩包
-                        os.remove(nested_tar)
-                        rospy.loginfo(f"嵌套压缩包 {nested_tar} 解压完成并已删除")
                     
                     # 删除原始压缩包
                     os.remove(tar_path)
@@ -118,7 +103,7 @@ class matcha_tts:
                     
                     # 再次检查文件夹是否存在
                     if os.path.exists(matcha_dir):
-                        rospy.loginfo(f"成功下载并解压matcha-icefall-zh-baker模型文件夹: {matcha_dir}")
+                        rospy.loginfo(f"成功下载并解压kokoro-multi-lang-v1_0模型文件夹: {matcha_dir}")
                     else:
                         rospy.logerr("下载并解压后仍未找到模型文件夹")
                         raise Exception("模型文件夹解压失败")
@@ -127,17 +112,17 @@ class matcha_tts:
                     raise Exception(f"下载失败，HTTP状态码: {response.status_code}")
             except Exception as e:
                 rospy.logerr(f"下载或解压模型文件时出错: {str(e)}")
-                rospy.logerr("请确保已下载并解压matcha-icefall-zh-baker模型文件")
+                rospy.logerr("请确保已下载并解压kokoro-multi-lang-v1_0模型文件")
                 sys.exit(1)
         else:
-            rospy.loginfo(f"成功找到matcha-icefall-zh-baker模型文件夹: {matcha_dir}")
+            rospy.loginfo(f"成功找到kokoro-multi-lang-v1_0模型文件夹: {matcha_dir}")
 class SpeechSynthesisNode:
     def __init__(self):
         #self.tts = TTSGenerator()
         rospy.init_node('kuavo_speech_synthesis_node')
         self.service = rospy.Service('speech_synthesis', SpeechSynthesis, self.speech_synthesis_callback)
         self.audio_pub = rospy.Publisher('audio_data', Int16MultiArray, queue_size=10,latch=True)
-        self.matcha_tts = matcha_tts()
+        self.sherpa_onnx_tts = sherpa_onnx_tts()
         rospy.loginfo("语音合成服务已启动")
         self.rate = rospy.Rate(10)
         self.chunk_size = 8192
@@ -158,7 +143,7 @@ class SpeechSynthesisNode:
                 return SpeechSynthesisResponse(success=False)
                 
             rospy.loginfo(f"正在合成音频: {text}")
-            success,wav = self.matcha_tts.generate_text_to_speech(text)
+            success,wav = self.sherpa_onnx_tts.generate_text_to_speech(text)
             if success:
                 rospy.loginfo("音频合成成功")
                 self.publish_audio(wav)    
