@@ -114,7 +114,21 @@ source ~/kuavo_ros_application/devel_isolated/setup.bash
 roslaunch dynamic_biped sensor_robot_enable.launch 
 ```
 
-### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
+### (3) 启动 websocket 服务
+
+在启动机器人站起来后，运行：
+
+```bash
+cd ~/kuavo_ros_application
+source /opt/ros/noetic/setup.bash
+catkin build kuavo_msgs
+source ~/kuavo_ros_application/devel/setup.bash 
+roslaunch rosbridge_server rosbridge_websocket.launch port:=9090
+```
+
+然后可以使用 kuavo_humanoid_sdk 的 websocket 模式通过 9090 端口远程控制机器人。
+
+### (4) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
 ## 环境配置
 
