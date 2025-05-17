@@ -11,7 +11,7 @@ import datetime
 import yaml
 import rospy
 import pygame
-from kuavo_audio_recorder.srv import recordmusic, recordmusicResponse
+from kuavo_msgs.srv import recordmusic, recordmusicResponse
 
 # 获取包的路径
 import rospkg
