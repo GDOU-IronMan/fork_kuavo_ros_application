@@ -76,7 +76,6 @@ add_message_files(
   questJoySticks.msg
   recordArmHandPose.msg
   robotArmQVVD.msg
-  'robotHandPosition copy.msg'
   robotHandPosition.msg
   robotHeadMotionData.msg
   robotState.msg
