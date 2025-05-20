@@ -7,7 +7,7 @@ import tf2_ros
 import tf2_geometry_msgs
 
 class ARControlNode(object):
-    def __init__(self):
+    def __init__(self, target_frame='base_link', source_frame='camera_color_optical_frame'):
         rospy.init_node('ar_control_node')
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
@@ -15,9 +15,10 @@ class ARControlNode(object):
 
         self.publisher = rospy.Publisher('/robot_tag_info', AprilTagDetectionArray, queue_size=10)
         self.subscription = rospy.Subscriber('/tag_detections', AprilTagDetectionArray, self.tag_callback)
-        self.target_frame = 'base_link'  # 指定目标坐标系
-        self.source_frame = 'camera_color_optical_frame' # 指定源坐标系
+        self.target_frame = target_frame  # 指定目标坐标系
+        self.source_frame = source_frame # 指定源坐标系
 
+        rospy.loginfo('\033[32m' + f"[ARControlNode] target_frame: {self.target_frame}, source_frame: {self.source_frame}" + '\033[0m')
 
     def tag_callback(self, msg):
         new_msg = AprilTagDetectionArray()
@@ -55,7 +56,7 @@ class ARControlNode(object):
     def broadcast_transform(self, pose, tag_id):
         transform_stamped = TransformStamped()
         transform_stamped.header.stamp = rospy.Time.now()
-        transform_stamped.header.frame_id = 'base_link'
+        transform_stamped.header.frame_id = self.target_frame
         transform_stamped.child_frame_id = 'tag_origin_' + str(tag_id)
         transform_stamped.transform.translation.x = pose.pose.position.x
         transform_stamped.transform.translation.y = pose.pose.position.y
@@ -66,7 +67,16 @@ class ARControlNode(object):
 
 def main():
     try:
-        ar_control_node = ARControlNode()
+        # 添加命令行参数解析
+        import argparse
+        parser = argparse.ArgumentParser()
+        parser.add_argument('--target_frame', type=str, default='base_link',
+                          help='Target frame for coordinate transformation')
+        parser.add_argument('--source_frame', type=str, default='camera_color_optical_frame',
+                          help='Source frame for coordinate transformation')
+        args, unknown = parser.parse_known_args()  # Changed from parse_args() to parse_known_args()
+
+        ar_control_node = ARControlNode(target_frame=args.target_frame, source_frame=args.source_frame)
         rospy.spin()
     except rospy.ROSInterruptException:
         pass
