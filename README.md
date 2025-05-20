@@ -102,6 +102,12 @@ cd ~/kuavo_ros_application
 git checkout ros1_main     # 切换为ros1_main分支
 source /opt/ros/noetic/setup.bash
 
+# 安装依赖
+chmod +x ./src/kuavo_speech_synthesis/install.sh
+sudo ./install.sh
+sudo apt-get install portaudio19-dev python3-pyaudio
+pip install pyyaml pygame SpeechRecognition  websocket-client pyserial argparse
+
 catkin build apriltag_ros  # 优先编译apriltag_ros
 catkin build               # 之前所有功能包进行编译
 ```
