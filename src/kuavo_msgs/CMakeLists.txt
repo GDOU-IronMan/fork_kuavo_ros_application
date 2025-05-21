@@ -50,68 +50,77 @@ find_package(catkin REQUIRED COMPONENTS
 ## Generate messages in the 'msg' folder
 add_message_files(
   FILES
-  AprilTagDetectionArray.msg
-  AprilTagDetection.msg
-  armHandPose.msg
-  armPoseWithTimeStamp.msg
-  armTargetPoses.msg
-  dexhandCommand.msg
-  dexhandTouchState.msg
+  imuData.msg
+  jointData.msg
+  sensorsData.msg
   endEffectorData.msg
-  footPose.msg
-  footPoseTargetTrajectories.msg
+  jointCmd.msg
+  robotState.msg
+  armPoseWithTimeStamp.msg
+  headBodyPose.msg
+  robotHandPosition.msg
   gaitTimeName.msg
+  questJoySticks.msg
+  armTargetPoses.msg
+  robotHeadMotionData.msg
+  footPose.msg
+  footPoses.msg
+  footPoseTargetTrajectories.msg
   gestureInfo.msg
   gestureTask.msg
-  handPose.msg
-  headBodyPose.msg
-  ikSolveError.msg
-  ikSolveParam.msg
-  imuData.msg
-  jointCmd.msg
-  jointData.msg
-  lejuClawCommand.msg
   lejuClawState.msg
   Metadata.msg
-  questJoySticks.msg
-  recordArmHandPose.msg
-  robotArmQVVD.msg
-  robotHandPosition.msg
-  robotHeadMotionData.msg
-  robotState.msg
-  sensorsData.msg
   switchGaitByName.msg
+  lejuClawCommand.msg
+  dexhandCommand.msg
   touchSensorStatus.msg
-  twoArmHandPoseCmd.msg
-  twoArmHandPose.msg
-  yoloDetection.msg
+  dexhandTouchState.msg
   yoloOutputData.msg
+  yoloDetection.msg
+  AprilTagDetection.msg
+  AprilTagDetectionArray.msg
+
+  # motion_capture_ik
+  robotArmQVVD.msg
+  ikSolveError.msg
+  handPose.msg
+  armHandPose.msg
+  twoArmHandPose.msg
+  headBodyPose.msg
+  ikSolveParam.msg
+  twoArmHandPoseCmd.msg
+  robotHandPosition.msg
+  headBodyPose.msg
 )
 
 ## Generate services in the 'srv' folder
 add_service_files(
   FILES
-  changeArmCtrlModeKuavo.srv
+  jointMoveTo.srv
+  setHwIntialState.srv
   changeArmCtrlMode.srv
+  singleStepControl.srv
   changeTorsoCtrlMode.srv
-  controlLejuClaw.srv
-  enableHandTouchSensor.srv
-  fkSrv.srv
-  footPoseTargetTrajectoriesSrv.srv
+  setMotorEncoderRoundService.srv
   gestureExecute.srv
-  gestureExecuteState.srv
   gestureList.srv
+  gestureExecuteState.srv
+  controlLejuClaw.srv
+  setTagId.srv
+  footPoseTargetTrajectoriesSrv.srv
   getCurrentGaitName.srv
   handForceLevel.srv
-  jointMoveTo.srv
+  enableHandTouchSensor.srv
   playmusic.srv
-  recordmusic.srv
-  setHwIntialState.srv
-  setMotorEncoderRoundService.srv
-  setTagId.srv
-  singleStepControl.srv
-  SpeechSynthesis.srv
+
+  # motion_capture_ik
+  changeArmCtrlMode.srv
   twoArmHandPoseCmdSrv.srv
+  changeArmCtrlModeKuavo.srv
+  fkSrv.srv
+
+  SpeechSynthesis.srv
+  setMmCtrlFrame.srv
 )
 
 ## Generate actions in the 'action' folder
