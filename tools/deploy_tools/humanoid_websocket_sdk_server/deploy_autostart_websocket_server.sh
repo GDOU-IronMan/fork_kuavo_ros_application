@@ -2,38 +2,15 @@
 set -e
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
-SERVICE_DIR=$(dirname $SCRIPT_DIR)/service
+SERVICE_DIR=$(dirname $SCRIPT_DIR)/humanoid_websocket_sdk_server/service
 START_WS_SERVER_NODE_SERVICE=$SERVICE_DIR/start_websocket_server_node.service
 START_WS_SERVER_NODE=$SCRIPT_DIR/start_websocket_server.sh
-KUAVO_ROS_APPLICATION_WS_PATH=$(dirname $(dirname $(dirname $(dirname $SCRIPT_DIR))))
+KUAVO_ROS_APPLICATION_WS_PATH=$(dirname $(dirname $(dirname $SCRIPT_DIR)))
 
 
 echo "KUAVO_ROS_APPLICATION_WS_PATH: $KUAVO_ROS_APPLICATION_WS_PATH"
 echo "SERVICE_DIR: $SERVICE_DIR"
 echo "START_WS_SERVER_NODE: $START_WS_SERVER_NODE"
-
-
-if [[ $(lsb_release -rs) == "22.04" ]]; then
-    echo "Ubuntu 22.04 detected."
-    sudo -i <<EOF
-    echo "Installing third_party packages..."
-    rm -rf /tmp/third_party
-    cd /tmp
-    mkdir -p third_party/src
-    cd third_party/src
-    git clone https://gitee.com/leju-robot/ddynamic_reconfigure
-    git clone https://gitee.com/leju-robot/image_common --branch=noetic-devel
-    if [[ ! -d "ddynamic_reconfigure" || ! -d "image_common" ]]; then
-        echo "Error: 网络问题导致无法拉取，请重试"
-        exit 1
-    fi
-    cd ..
-    source /opt/ros/noetic/setup.bash
-    catkin_make install -DCMAKE_INSTALL_PREFIX=/opt/ros/noetic
-    rm -rf /tmp/third_party
-    exit
-EOF
-fi
 
 
 source /opt/ros/noetic/setup.bash
