@@ -8,4 +8,5 @@ float32 rate
 duration timeout # tf2_web_republisher will stop publishing the topic if it has zero subscribers for this amount of time
 ---
 # response
+int32 status      # 0 = ok, -1 = error
 string topic_name # a topic of type geometry_msgs/TransformStamped[] that publishes the requested transforms

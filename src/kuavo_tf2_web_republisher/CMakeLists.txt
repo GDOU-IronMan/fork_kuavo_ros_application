@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 2.8.3)
-project(tf2_web_republisher)
+project(kuavo_tf2_web_republisher)
 
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
-find_package(catkin REQUIRED COMPONENTS tf tf2_ros geometry_msgs actionlib actionlib_msgs roscpp message_generation)
+find_package(catkin REQUIRED COMPONENTS tf tf2_ros geometry_msgs actionlib actionlib_msgs roscpp message_generation kuavo_msgs)
 find_package(Boost REQUIRED COMPONENTS thread)
 
 #######################################
@@ -16,15 +16,15 @@ add_action_files(
   FILES TFSubscription.action
 )
 
-add_service_files(
-  DIRECTORY services
-  FILES RepublishTFs.srv
-)
+# add_service_files(
+#   DIRECTORY services
+#   FILES RepublishTFs.srv
+# )
 
-add_message_files(
-  DIRECTORY msg
-  FILES TFArray.msg
-)
+# add_message_files(
+#   DIRECTORY msg
+#   FILES TFArray.msg
+# )
 
 ## Generate added messages and services with any dependencies listed here
 generate_messages(

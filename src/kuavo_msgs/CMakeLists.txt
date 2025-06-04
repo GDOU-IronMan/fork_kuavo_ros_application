@@ -91,6 +91,9 @@ add_message_files(
   twoArmHandPoseCmd.msg
   robotHandPosition.msg
   headBodyPose.msg
+
+  # kuavo_tf2_web_republisher
+  TFArray.msg
 )
 
 ## Generate services in the 'srv' folder
@@ -121,6 +124,9 @@ add_service_files(
 
   SpeechSynthesis.srv
   setMmCtrlFrame.srv
+
+  # kuavo_tf2_web_republisher
+  RepublishTFs.srv
 )
 
 ## Generate actions in the 'action' folder

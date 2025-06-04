@@ -47,21 +47,21 @@
 #include <geometry_msgs/TransformStamped.h>
 
 #include <actionlib/server/simple_action_server.h>
-#include <tf2_web_republisher/TFSubscriptionAction.h>
+#include <kuavo_tf2_web_republisher/TFSubscriptionAction.h>
 
-#include <tf2_web_republisher/RepublishTFs.h>
-#include <tf2_web_republisher/TFArray.h>
+#include <kuavo_msgs/RepublishTFs.h>
+#include <kuavo_msgs/TFArray.h>
 
 #include "tf_pair.h"
 
 class TFRepublisher
 {
 protected:
-  typedef actionlib::ActionServer<tf2_web_republisher::TFSubscriptionAction> TFTransformServer;
+  typedef actionlib::ActionServer<kuavo_tf2_web_republisher::TFSubscriptionAction> TFTransformServer;
   typedef TFTransformServer::GoalHandle GoalHandle;
 
-  typedef tf2_web_republisher::RepublishTFs::Request Request;
-  typedef tf2_web_republisher::RepublishTFs::Response Response;
+  typedef kuavo_msgs::RepublishTFs::Request Request;
+  typedef kuavo_msgs::RepublishTFs::Response Response;
 
   ros::NodeHandle nh_;
   ros::NodeHandle priv_nh_;
@@ -200,7 +200,7 @@ public:
     gh.setAccepted();
 
     // get goal from handle
-    const tf2_web_republisher::TFSubscriptionGoal::ConstPtr& goal = gh.getGoal();
+    const kuavo_tf2_web_republisher::TFSubscriptionGoal::ConstPtr& goal = gh.getGoal();
 
     // generate goal_info struct
     boost::shared_ptr<ClientGoalInfo> goal_info = boost::make_shared<ClientGoalInfo>();
@@ -228,14 +228,35 @@ public:
   bool requestCB(Request& req, Response& res)
   {
     ROS_DEBUG("RepublishTF service request received");
+
+    {
+      boost::mutex::scoped_lock lock (tf_buffer_mutex_);
+
+
+      std::size_t request_size_ = req.source_frames.size();
+      std::string target_frame = cleanTfFrame(req.target_frame);
+
+      for (std::size_t i=0; i<request_size_; ++i )
+      {
+        std::string source_frame = cleanTfFrame(req.source_frames[i]);
+        
+        if (!tf_buffer_.canTransform(target_frame, source_frame, ros::Time(0))) {
+
+            ROS_WARN("TF frame NOT found: %s to %s", source_frame.c_str(), target_frame.c_str());
+            res.status = -1;
+            return true;
+        }
+      }
+    }
+
     // generate request_info struct
     boost::shared_ptr<ClientRequestInfo> request_info = boost::make_shared<ClientRequestInfo>();
 
     request_info->client_ID_ = client_ID_count_;
     std::stringstream topicname;
-    topicname << "tf_repub_" << client_ID_count_++;
+    topicname << "kuavo_tf_repub_" << client_ID_count_++;
 
-    request_info->pub_ = priv_nh_.advertise<tf2_web_republisher::TFArray>(topicname.str(), 10, true);
+    request_info->pub_ = priv_nh_.advertise<kuavo_msgs::TFArray>(topicname.str(), 10, true);
 
     // add the tf_subscriptions to the ClientGoalInfo object
     setSubscriptions(request_info,
@@ -257,6 +278,7 @@ public:
       // add new request to list of active requests
       active_requests_.push_back(request_info);
     }
+    res.status = 0;
     res.topic_name = request_info->pub_.getTopic();
     ROS_INFO_STREAM("Publishing requested TFs on topic " << res.topic_name);
 
@@ -350,7 +372,7 @@ public:
 
   void processGoal(boost::shared_ptr<ClientGoalInfo> goal_info, const ros::TimerEvent& )
   {
-    tf2_web_republisher::TFSubscriptionFeedback feedback;
+    kuavo_tf2_web_republisher::TFSubscriptionFeedback feedback;
 
     updateSubscriptions(goal_info->tf_subscriptions_,
                         feedback.transforms);
@@ -377,7 +399,7 @@ public:
       request_info->unsub_timer_.stop();
     }
 
-    tf2_web_republisher::TFArray array_msg;
+    kuavo_msgs::TFArray array_msg;
     updateSubscriptions(request_info->tf_subscriptions_,
                         array_msg.transforms);
 
@@ -396,9 +418,9 @@ public:
 
 int main(int argc, char **argv)
 {
-  ros::init(argc, argv, "tf2_web_republisher");
+  ros::init(argc, argv, "kuavo_tf2_web_republisher");
 
-  TFRepublisher tf2_web_republisher(ros::this_node::getName());
+  TFRepublisher kuavo_tf2_web_republisher(ros::this_node::getName());
   ros::spin();
 
   return 0;
