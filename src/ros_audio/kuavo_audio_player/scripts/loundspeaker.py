@@ -14,15 +14,17 @@ from std_msgs.msg import Int16MultiArray
 from std_msgs.msg import Bool
 from kuavo_msgs.srv import playmusic, playmusicResponse
 import os
-import subprocess
+import subprocess  # 引入 subprocess 模块
 import time
-audio_path = "/home/lab/.config/lejuconfig/music"
+
+audio_path = "/home/kuavo/.config/lejuconfig/music"
+print(audio_path)
 
 class MusicPlayerNode:
     def __init__(self):
         while not self.check_sound_card():
-            print("未检测到播音设备，不启用播音功能！")
-            time.sleep(10000)   
+            print("未检测到播音设备，不启用播音功能！",flush=True)
+            time.sleep(10000)
 
         rospy.init_node('music_player_node')
         self.service = rospy.Service('play_music', playmusic, self.play_music_callback)
