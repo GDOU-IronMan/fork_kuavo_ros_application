@@ -111,14 +111,28 @@ pip install pyyaml pygame SpeechRecognition  websocket-client pyserial argparse
 catkin build apriltag_ros  # 优先编译apriltag_ros
 catkin build               # 之前所有功能包进行编译
 ```
-### (2) Launch启动传感器感知节点(一键启动launch所有功能)
+### (2) Launch启动传感器感知节点 
+
+**需要根据实际机器人版本选择启动参数**
+
+- 启动示例:
+
 ```bash
 cd ~/kuavo_ros_application
 source /opt/ros/noetic/setup.bash
-source ~/kuavo_ros_application/devel_isolated/setup.bash 
-
-roslaunch dynamic_biped sensor_robot_enable.launch 
+source ~/kuavo_ros_application/devel/setup.bash 
+# 旧版4代, 4Pro
+roslaunch dynamic_biped load_robot_head.launch use_orbbec:=false
+# 标准版, 进阶版, 展厅版, 展厅算力版
+roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true
+# Max版
+roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true enable_wrist_camera:=true
 ```
+
+- 参数说明:(true为是, false为否)
+  - use_orbbec 是否是奥比中光相机
+  - all_enable 启动相机时是否启用yolo检测及二维码检测功能
+  - enable_wrist_camera 是否使用手腕相机
 
 ### (3) 启动 websocket 服务
 
@@ -133,6 +147,7 @@ roslaunch rosbridge_server rosbridge_websocket.launch port:=9090
 ```
 
 然后可以使用 kuavo_humanoid_sdk 的 websocket 模式通过 9090 端口远程控制机器人。
+
 
 ### (4) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
