@@ -1,6 +1,6 @@
 <!-- sensor_robot_enable.launch -->
 <launch>
-    <arg name="rviz" default="true" />
+    <arg name="rviz" default="false" />
     <arg name="play_music" default="true" />
     <arg name="record_audio" default="true" />
     <arg name="led" default="false" />
@@ -47,7 +47,6 @@
     <group if="$(arg apriltag)">
         <include file="$(find dynamic_biped)/launch/apriltag.launch" >
             <arg name="launch_camera" value="$(eval not camera)" /> <!-- 相机已经启动，则不需要再启动 -->
-            <arg name="rviz" value="$(arg rviz)" />
         </include>
     </group>
 
