@@ -60,14 +60,14 @@ class ARControlNode(object):
                 try:
                     transform_to_odom = self.tf_buffer.lookup_transform(
                         'odom',
-                        'base_link',
+                        self.target_frame,
                         rospy.Time(0),
                         rospy.Duration(1.0)
                     )
                     
                     # 创建PoseStamped消息用于转换
                     pose_stamped = PoseStamped()
-                    pose_stamped.header.frame_id = 'base_link'
+                    pose_stamped.header.frame_id = self.target_frame
                     pose_stamped.header.stamp = rospy.Time.now()
                     pose_stamped.pose = transformed_pose.pose
                     
