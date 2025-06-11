@@ -1,0 +1,15 @@
+global_planner:
+  costmap:
+    transform_tolerance: 0.5
+    plugins:
+      - {name: static_layer, type: "costmap_2d::StaticLayer"}
+      - {name: inflation_layer, type: "costmap_2d::InflationLayer"}
+      # - {name: obstacle_layer, type: "costmap_2d::ObstacleLayer"}
+
+    inflation_layer:
+      inflation_radius: 0.2
+
+    # obstacle_layer:
+    #   observation_sources: laser_scan_sensor
+    #   laser_scan_sensor: {sensor_frame: livox_frame, data_type: LaserScan, topic: /livox/scan, marking: true, clearing: true, max_obstacle_height: 0.4, min_obstacle_height: 0.08}
+    
