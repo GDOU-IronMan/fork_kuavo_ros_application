@@ -5,16 +5,15 @@ Panels:
     Property Tree Widget:
       Expanded:
         - /Global Options1
-        - /mapping1
-        - /mapping1/currPoints1
         - /mapping1/currPoints1/Autocompute Value Bounds1
+        - /mapping1/PointCloud21
         - /Odometry1/Odometry1
         - /Odometry1/Odometry1/Shape1
         - /Odometry1/Odometry1/Covariance1
         - /Odometry1/Odometry1/Covariance1/Position1
         - /Odometry1/Odometry1/Covariance1/Orientation1
         - /MarkerArray1/Namespaces1
-        - /Map2
+        - /Path2
       Splitter Ratio: 0.6432291865348816
     Tree Height: 783
   - Class: rviz/Selection
@@ -83,7 +82,7 @@ Visualization Manager:
           Color: 238; 238; 236
           Color Transformer: Intensity
           Decay Time: 0
-          Enabled: true
+          Enabled: false
           Invert Rainbow: false
           Max Color: 255; 255; 255
           Min Color: 238; 238; 236
@@ -98,7 +97,7 @@ Visualization Manager:
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
-          Value: true
+          Value: false
         - Alpha: 0.10000000149011612
           Autocompute Intensity Bounds: true
           Autocompute Value Bounds:
@@ -130,16 +129,16 @@ Visualization Manager:
         - Alpha: 1
           Autocompute Intensity Bounds: true
           Autocompute Value Bounds:
-            Max Value: 10
-            Min Value: -10
+            Max Value: 2.8398361206054688
+            Min Value: -0.360465943813324
             Value: true
           Axis: Z
           Channel Name: intensity
           Class: rviz/PointCloud2
           Color: 255; 0; 0
-          Color Transformer: FlatColor
+          Color Transformer: Intensity
           Decay Time: 0
-          Enabled: false
+          Enabled: true
           Invert Rainbow: false
           Max Color: 255; 255; 255
           Min Color: 0; 0; 0
@@ -149,12 +148,12 @@ Visualization Manager:
           Selectable: true
           Size (Pixels): 3
           Size (m): 0.10000000149011612
-          Style: Flat Squares
-          Topic: /Laser_map
+          Style: Points
+          Topic: /livox/cloud
           Unreliable: false
           Use Fixed Frame: true
           Use rainbow: true
-          Value: false
+          Value: true
       Enabled: true
       Name: mapping
     - Class: rviz/Group
@@ -332,11 +331,107 @@ Visualization Manager:
         All Enabled: true
         base_link:
           Value: true
+        camera:
+          Value: true
+        camera_base:
+          Value: true
+        dummy_link:
+          Value: true
+        fake_radar:
+          Value: true
+        l_foot_heel:
+          Value: true
+        l_foot_toe:
+          Value: true
+        leg_l1_link:
+          Value: true
+        leg_l2_link:
+          Value: true
+        leg_l3_link:
+          Value: true
+        leg_l4_link:
+          Value: true
+        leg_l5_link:
+          Value: true
+        leg_l6_link:
+          Value: true
+        leg_r1_link:
+          Value: true
+        leg_r2_link:
+          Value: true
+        leg_r3_link:
+          Value: true
+        leg_r4_link:
+          Value: true
+        leg_r5_link:
+          Value: true
+        leg_r6_link:
+          Value: true
         livox_frame:
+          Value: true
+        ll_foot_heel:
+          Value: true
+        ll_foot_toe:
+          Value: true
+        lr_foot_heel:
+          Value: true
+        lr_foot_toe:
           Value: true
         map:
           Value: true
+        mm/world:
+          Value: true
         odom:
+          Value: true
+        r_foot_heel:
+          Value: true
+        r_foot_toe:
+          Value: true
+        radar:
+          Value: true
+        rl_foot_heel:
+          Value: true
+        rl_foot_toe:
+          Value: true
+        rr_foot_heel:
+          Value: true
+        rr_foot_toe:
+          Value: true
+        zarm_l1_link:
+          Value: true
+        zarm_l2_link:
+          Value: true
+        zarm_l3_link:
+          Value: true
+        zarm_l4_link:
+          Value: true
+        zarm_l5_link:
+          Value: true
+        zarm_l6_link:
+          Value: true
+        zarm_l7_end_effector:
+          Value: true
+        zarm_l7_link:
+          Value: true
+        zarm_r1_link:
+          Value: true
+        zarm_r2_link:
+          Value: true
+        zarm_r3_link:
+          Value: true
+        zarm_r4_link:
+          Value: true
+        zarm_r5_link:
+          Value: true
+        zarm_r6_link:
+          Value: true
+        zarm_r7_end_effector:
+          Value: true
+        zarm_r7_link:
+          Value: true
+        zhead_1_link:
+          Value: true
+        zhead_2_link:
           Value: true
       Marker Alpha: 1
       Marker Scale: 1
@@ -347,10 +442,77 @@ Visualization Manager:
       Tree:
         map:
           livox_frame:
-            base_link:
-              {}
-          odom:
             {}
+          odom:
+            base_link:
+              fake_radar:
+                {}
+              leg_l1_link:
+                leg_l2_link:
+                  leg_l3_link:
+                    leg_l4_link:
+                      leg_l5_link:
+                        leg_l6_link:
+                          l_foot_heel:
+                            {}
+                          l_foot_toe:
+                            {}
+                          ll_foot_heel:
+                            {}
+                          ll_foot_toe:
+                            {}
+                          lr_foot_heel:
+                            {}
+                          lr_foot_toe:
+                            {}
+              leg_r1_link:
+                leg_r2_link:
+                  leg_r3_link:
+                    leg_r4_link:
+                      leg_r5_link:
+                        leg_r6_link:
+                          r_foot_heel:
+                            {}
+                          r_foot_toe:
+                            {}
+                          rl_foot_heel:
+                            {}
+                          rl_foot_toe:
+                            {}
+                          rr_foot_heel:
+                            {}
+                          rr_foot_toe:
+                            {}
+              zarm_l1_link:
+                zarm_l2_link:
+                  zarm_l3_link:
+                    zarm_l4_link:
+                      zarm_l5_link:
+                        zarm_l6_link:
+                          zarm_l7_link:
+                            zarm_l7_end_effector:
+                              {}
+              zarm_r1_link:
+                zarm_r2_link:
+                  zarm_r3_link:
+                    zarm_r4_link:
+                      zarm_r5_link:
+                        zarm_r6_link:
+                          zarm_r7_link:
+                            zarm_r7_end_effector:
+                              {}
+              zhead_1_link:
+                zhead_2_link:
+                  camera:
+                    {}
+                  camera_base:
+                    {}
+                  radar:
+                    {}
+            dummy_link:
+              {}
+            mm/world:
+              {}
       Update Interval: 0
       Value: true
     - Alpha: 1
@@ -376,7 +538,7 @@ Visualization Manager:
     - Alpha: 1
       Buffer Length: 1
       Class: rviz/Path
-      Color: 25; 255; 0
+      Color: 0; 0; 255
       Enabled: true
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
@@ -424,7 +586,7 @@ Visualization Manager:
   Value: true
   Views:
     Current:
-      Angle: 0.31999942660331726
+      Angle: -9.540014266967773
       Class: rviz/TopDownOrtho
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
@@ -434,7 +596,7 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Scale: 25.885663986206055
+      Scale: 33.497432708740234
       Target Frame: global
       X: 0.04601763188838959
       Y: 0.4920978844165802

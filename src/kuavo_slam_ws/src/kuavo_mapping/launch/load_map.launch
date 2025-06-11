@@ -16,11 +16,13 @@
     <arg name="rviz_config" value="$(find kuavo_mapping)/rviz/load_map.rviz" />
   </include>
   
-	<node pkg="tf" type="static_transform_publisher" name="odom_to_map" args="0 0 0 0 0 0 map odom 100" />
+	<node pkg="tf" type="static_transform_publisher" name="base_link_to_fake_radar" args="0.006 0 0.706 0 0 0 base_link fake_radar 100" />
 
   <!-- 加载点云 -->
-  <node name="pcl_ros" pkg="pcl_ros" type="pcd_to_pointcloud"
-      args="$(env HOME)/pcd/$(arg pcd_file) 1 _frame_id:=odom" output="screen" />
+  <!-- <node name="pcl_ros" pkg="pcl_ros" type="pcd_to_pointcloud"
+      args="$(env HOME)/pcd/$(arg pcd_file) 10 _frame_id:=map" output="screen">
+    <param name="compressed" value="true" />
+  </node> -->
 
   <!-- 加载 2D 地图-->
   <node name="map_server" pkg="map_server" type="map_server"
