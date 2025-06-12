@@ -616,7 +616,7 @@ void publish_odometry(const ros::Publisher & pubOdomAftMapped)
     q.setY(odomAftMapped.pose.pose.orientation.y);
     q.setZ(odomAftMapped.pose.pose.orientation.z);
     transform.setRotation( q );
-    br.sendTransform( tf::StampedTransform( transform, odomAftMapped.header.stamp, "map", "livox_frame" ) );
+    br.sendTransform( tf::StampedTransform( transform, odomAftMapped.header.stamp, "odom", "livox_frame" ) );
 }
 
 void publish_path(const ros::Publisher pubPath)
