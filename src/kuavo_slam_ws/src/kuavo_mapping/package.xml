@@ -55,6 +55,10 @@
   <depend>pcl_ros</depend>
   <depend>pointcloud_to_laserscan</depend>
   <depend>octomap_server</depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
 
   <!-- The export tag contains other, unspecified, tags -->
   <export>
