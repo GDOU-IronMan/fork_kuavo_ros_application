@@ -119,18 +119,15 @@ def thread_tf_publisher():
     while not rospy.is_shutdown():
         xyz = tf.transformations.translation_from_matrix(T_map_to_odom)
         quat = tf.transformations.quaternion_from_matrix(T_map_to_odom)
-        if cur_odom is not None:
-            br.sendTransform(xyz, quat, cur_odom.header.stamp, cur_odom.header.frame_id, 'map')
-        else:
-            br.sendTransform(xyz, quat, rospy.Time.now(), 'odom', 'map')
-        rospy.sleep(1.0/10) 
+        br.sendTransform(xyz, quat, rospy.Time.now(), 'odom', 'map')
+        rospy.sleep(1.0/100) 
 
 
 def global_localization(pose_estimation):
     global global_map, cur_scan, cur_odom, T_map_to_odom
     # 用icp配准
     # print(global_map, cur_scan, T_map_to_odom)
-    rospy.loginfo('Global localization by scan-to-map matching......')
+    # rospy.loginfo('Global localization by scan-to-map matching......')
 
     # TODO 这里注意线程安全
     scan_tobe_mapped = copy.copy(cur_scan)
@@ -146,8 +143,8 @@ def global_localization(pose_estimation):
     transformation, fitness = registration_at_scale(scan_tobe_mapped, global_map_in_FOV, initial=transformation,
                                                     scale=1)
     toc = time.time()
-    rospy.loginfo('Time: {}'.format(toc - tic))
-    rospy.loginfo('')
+    # rospy.loginfo('Time: {}'.format(toc - tic))
+    # rospy.loginfo('')
 
     # 当全局定位成功时才更新map2odom
     if fitness > LOCALIZATION_TH:
@@ -220,7 +217,7 @@ if __name__ == '__main__':
 
     # The threshold of global localization,
     # only those scan2map-matching with higher fitness than LOCALIZATION_TH will be taken
-    LOCALIZATION_TH = 0.95
+    LOCALIZATION_TH = 0.9
 
     # FOV(rad), modify this according to your LiDAR type
     FOV = 1.6
