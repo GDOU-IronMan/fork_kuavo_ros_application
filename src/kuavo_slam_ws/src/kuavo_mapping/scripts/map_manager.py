@@ -95,7 +95,7 @@ class MapManager:
         all_maps = sorted(list(pcd_maps.union(yaml_maps)))
         return GetAllMapsResponse(all_maps)
 
-    def __del__(self):
+    def cleanup(self):
         # 清理进程
         self.kill_process(self.pcd_process)
         self.kill_process(self.map_server_process)
@@ -112,4 +112,4 @@ if __name__ == '__main__':
 
         rospy.spin()
     except rospy.ROSInterruptException:
-        pass
+        map_manager.cleanup()
