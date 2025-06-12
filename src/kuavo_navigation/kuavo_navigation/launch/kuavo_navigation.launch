@@ -1,6 +1,0 @@
-<launch>
-  <rosparam file="$(find kuavo_navigation)/config/global_costmap_params.yaml" command="load" />
-  <node pkg="global_planner" type="planner" respawn="false" name="global_planner" output="screen" />
-
-  <node pkg="kuavo_navigation" type="map_to_odom.py" name="map_to_odom" output="screen" />
-</launch>
