@@ -18,9 +18,7 @@ roslaunch realsense2_camera rs_camera.launch
 
 # 人脸匹配识别方案
 
-将需要识别的人脸放到`faces/`下面，文件名命名为人名，后续输出结果格式如下图：
-
-![测试结果](./doc_resource/img/image.png)
+将需要识别的人脸放到`faces/`下面，文件名命名为人名。
 
 按照下面命令操作即可：
 
