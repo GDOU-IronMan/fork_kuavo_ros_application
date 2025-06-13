@@ -14,6 +14,7 @@ Panels:
         - /Odometry1/Odometry1/Covariance1/Orientation1
         - /MarkerArray1/Namespaces1
         - /Path2
+        - /PointCloud23
       Splitter Ratio: 0.6432291865348816
     Tree Height: 783
   - Class: rviz/Selection
@@ -33,7 +34,7 @@ Panels:
   - Class: rviz/Time
     Name: Time
     SyncMode: 0
-    SyncSource: surround
+    SyncSource: PointCloud2
 Preferences:
   PromptSaveOnExit: true
 Toolbars:
@@ -329,109 +330,13 @@ Visualization Manager:
       Frame Timeout: 15
       Frames:
         All Enabled: true
-        base_link:
-          Value: true
-        camera:
-          Value: true
-        camera_base:
-          Value: true
-        dummy_link:
-          Value: true
-        fake_radar:
-          Value: true
-        l_foot_heel:
-          Value: true
-        l_foot_toe:
-          Value: true
-        leg_l1_link:
-          Value: true
-        leg_l2_link:
-          Value: true
-        leg_l3_link:
-          Value: true
-        leg_l4_link:
-          Value: true
-        leg_l5_link:
-          Value: true
-        leg_l6_link:
-          Value: true
-        leg_r1_link:
-          Value: true
-        leg_r2_link:
-          Value: true
-        leg_r3_link:
-          Value: true
-        leg_r4_link:
-          Value: true
-        leg_r5_link:
-          Value: true
-        leg_r6_link:
+        lio_base_link:
           Value: true
         livox_frame:
           Value: true
-        ll_foot_heel:
-          Value: true
-        ll_foot_toe:
-          Value: true
-        lr_foot_heel:
-          Value: true
-        lr_foot_toe:
-          Value: true
         map:
           Value: true
-        mm/world:
-          Value: true
         odom:
-          Value: true
-        r_foot_heel:
-          Value: true
-        r_foot_toe:
-          Value: true
-        radar:
-          Value: true
-        rl_foot_heel:
-          Value: true
-        rl_foot_toe:
-          Value: true
-        rr_foot_heel:
-          Value: true
-        rr_foot_toe:
-          Value: true
-        zarm_l1_link:
-          Value: true
-        zarm_l2_link:
-          Value: true
-        zarm_l3_link:
-          Value: true
-        zarm_l4_link:
-          Value: true
-        zarm_l5_link:
-          Value: true
-        zarm_l6_link:
-          Value: true
-        zarm_l7_end_effector:
-          Value: true
-        zarm_l7_link:
-          Value: true
-        zarm_r1_link:
-          Value: true
-        zarm_r2_link:
-          Value: true
-        zarm_r3_link:
-          Value: true
-        zarm_r4_link:
-          Value: true
-        zarm_r5_link:
-          Value: true
-        zarm_r6_link:
-          Value: true
-        zarm_r7_end_effector:
-          Value: true
-        zarm_r7_link:
-          Value: true
-        zhead_1_link:
-          Value: true
-        zhead_2_link:
           Value: true
       Marker Alpha: 1
       Marker Scale: 1
@@ -441,78 +346,10 @@ Visualization Manager:
       Show Names: true
       Tree:
         map:
-          livox_frame:
-            {}
           odom:
-            base_link:
-              fake_radar:
+            livox_frame:
+              lio_base_link:
                 {}
-              leg_l1_link:
-                leg_l2_link:
-                  leg_l3_link:
-                    leg_l4_link:
-                      leg_l5_link:
-                        leg_l6_link:
-                          l_foot_heel:
-                            {}
-                          l_foot_toe:
-                            {}
-                          ll_foot_heel:
-                            {}
-                          ll_foot_toe:
-                            {}
-                          lr_foot_heel:
-                            {}
-                          lr_foot_toe:
-                            {}
-              leg_r1_link:
-                leg_r2_link:
-                  leg_r3_link:
-                    leg_r4_link:
-                      leg_r5_link:
-                        leg_r6_link:
-                          r_foot_heel:
-                            {}
-                          r_foot_toe:
-                            {}
-                          rl_foot_heel:
-                            {}
-                          rl_foot_toe:
-                            {}
-                          rr_foot_heel:
-                            {}
-                          rr_foot_toe:
-                            {}
-              zarm_l1_link:
-                zarm_l2_link:
-                  zarm_l3_link:
-                    zarm_l4_link:
-                      zarm_l5_link:
-                        zarm_l6_link:
-                          zarm_l7_link:
-                            zarm_l7_end_effector:
-                              {}
-              zarm_r1_link:
-                zarm_r2_link:
-                  zarm_r3_link:
-                    zarm_r4_link:
-                      zarm_r5_link:
-                        zarm_r6_link:
-                          zarm_r7_link:
-                            zarm_r7_end_effector:
-                              {}
-              zhead_1_link:
-                zhead_2_link:
-                  camera:
-                    {}
-                  camera_base:
-                    {}
-                  radar:
-                    {}
-            dummy_link:
-              {}
-            mm/world:
-              {}
       Update Interval: 0
       Value: true
     - Alpha: 1
@@ -531,7 +368,7 @@ Visualization Manager:
       Draw Behind: false
       Enabled: true
       Name: Map
-      Topic: /global_planner/costmap/costmap
+      Topic: /move_base/global_costmap/costmap
       Unreliable: false
       Use Timestamp: false
       Value: true
@@ -556,8 +393,36 @@ Visualization Manager:
       Radius: 0.029999999329447746
       Shaft Diameter: 0.10000000149011612
       Shaft Length: 0.10000000149011612
-      Topic: /global_planner/planner/plan
+      Topic: /move_base/GlobalPlanner/plan
       Unreliable: false
+      Value: true
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/PointCloud2
+      Color: 255; 255; 255
+      Color Transformer: Intensity
+      Decay Time: 0
+      Enabled: true
+      Invert Rainbow: false
+      Max Color: 255; 255; 255
+      Min Color: 0; 0; 0
+      Name: PointCloud2
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: true
+      Size (Pixels): 3
+      Size (m): 0.009999999776482582
+      Style: Flat Squares
+      Topic: /point_cloud_map
+      Unreliable: false
+      Use Fixed Frame: true
+      Use rainbow: true
       Value: true
   Enabled: true
   Global Options:
@@ -579,14 +444,14 @@ Visualization Manager:
       X std deviation: 0.5
       Y std deviation: 0.5
     - Class: rviz/SetGoal
-      Topic: /global_planner/goal
+      Topic: /move_base_simple/goal
     - Class: rviz/PublishPoint
       Single click: true
       Topic: /clicked_point
   Value: true
   Views:
     Current:
-      Angle: -9.540014266967773
+      Angle: -13.505026817321777
       Class: rviz/TopDownOrtho
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
@@ -596,7 +461,7 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Scale: 33.497432708740234
+      Scale: 106.6012191772461
       Target Frame: global
       X: 0.04601763188838959
       Y: 0.4920978844165802

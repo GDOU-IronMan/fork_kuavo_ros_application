@@ -1,30 +1,19 @@
 <launch>
-  <arg name="pcd_file" default="" />
-  <arg name="map_file" default="" />
+  <arg name="map" default="" />
   
   <!-- 不保存 fast_lio 算法生成的 pointcloud -->
   <param name="/pcd_save/pcd_save_en" type="bool" value="false" />
 
   <!-- 启动 livox_ros_driver2 -->
-  <include file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch" />
+  <!-- <include file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch" /> -->
 
   <!-- 启动 pointcloud_to_laserscan -->
-  <include file="$(find livox_ros_driver2)/launch_ROS1/pointcloud_to_laserscan_node.launch" />
+  <!-- <include file="$(find livox_ros_driver2)/launch_ROS1/pointcloud_to_laserscan_node.launch" /> -->
 
   <!-- 启动 fast_lio -->
-  <include file="$(find fast_lio)/launch/mapping_mid360.launch">
+  <!-- <include file="$(find fast_lio)/launch/mapping_mid360.launch">
     <arg name="rviz_config" value="$(find kuavo_mapping)/rviz/load_map.rviz" />
-  </include>
+  </include> -->
   
-	<node pkg="tf" type="static_transform_publisher" name="base_link_to_fake_radar" args="0.006 0 0.706 0 0 0 base_link fake_radar 100" />
-
-  <!-- 加载点云 -->
-  <!-- <node name="pcl_ros" pkg="pcl_ros" type="pcd_to_pointcloud"
-      args="$(env HOME)/pcd/$(arg pcd_file) 10 _frame_id:=map" output="screen">
-    <param name="compressed" value="true" />
-  </node> -->
-
-  <!-- 加载 2D 地图-->
-  <node name="map_server" pkg="map_server" type="map_server"
-    args="$(env HOME)/maps/$(arg map_file)" output="screen" />
+  <node pkg="kuavo_mapping" type="map_manager.py" name="map_manager" output="screen" args="--map $(arg map)" />
 </launch>

@@ -333,8 +333,6 @@ Visualization Manager:
         All Enabled: true
         livox_frame:
           Value: true
-        map:
-          Value: true
         odom:
           Value: true
       Marker Alpha: 1
@@ -344,10 +342,8 @@ Visualization Manager:
       Show Axes: true
       Show Names: true
       Tree:
-        map:
+        odom:
           livox_frame:
-            {}
-          odom:
             {}
       Update Interval: 0
       Value: true
@@ -365,7 +361,7 @@ Visualization Manager:
   Global Options:
     Background Color: 100; 100; 100
     Default Light: true
-    Fixed Frame: map
+    Fixed Frame: odom
     Frame Rate: 10
   Name: root
   Tools:
@@ -389,7 +385,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 28.209997177124023
+      Distance: 137.49246215820312
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -397,17 +393,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: -0.8536551594734192
-        Y: -0.7129506468772888
-        Z: 1.5206888914108276
+        X: 42.14777755737305
+        Y: -4.538361549377441
+        Z: -1.0195567607879639
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.4203980267047882
+      Pitch: 0.7203977704048157
       Target Frame: global
-      Yaw: 2.405397653579712
+      Yaw: 1.4303977489471436
     Saved: ~
 Window Geometry:
   Displays:
