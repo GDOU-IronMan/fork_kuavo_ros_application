@@ -12,7 +12,7 @@ class LioBaseLinkPublisher:
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
         self.tf_broadcaster = tf2_ros.TransformBroadcaster()
 
-        self.rate = rospy.Rate(10.0)  # 10 Hz
+        self.rate = rospy.Rate(100.0)  # 10 Hz
 
         # 设定 frame 名
         self.from_frame = "base_link"
@@ -61,7 +61,6 @@ class LioBaseLinkPublisher:
                 t.transform.rotation.w = quaternion[3]
 
             except (tf2_ros.LookupException, tf2_ros.ExtrapolationException, tf2_ros.ConnectivityException):
-                rospy.logwarn_throttle(5.0, "[lio_base_link_tf_pub] Could not lookup transform. Publishing identity.")
                 t = geometry_msgs.msg.TransformStamped()
                 t.header.stamp = rospy.Time.now()
                 t.header.frame_id = self.lio_tf_parent
