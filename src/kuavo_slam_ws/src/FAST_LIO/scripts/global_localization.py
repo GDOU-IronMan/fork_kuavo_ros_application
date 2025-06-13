@@ -120,7 +120,7 @@ def thread_tf_publisher():
         xyz = tf.transformations.translation_from_matrix(T_map_to_odom)
         quat = tf.transformations.quaternion_from_matrix(T_map_to_odom)
         br.sendTransform(xyz, quat, rospy.Time.now(), 'odom', 'map')
-        rospy.sleep(1.0/100) 
+        rospy.sleep(1.0/500) 
 
 
 def global_localization(pose_estimation):
