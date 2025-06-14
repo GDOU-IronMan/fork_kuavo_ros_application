@@ -29,6 +29,7 @@ from openai import OpenAI
 from openai.types.chat.chat_completion import Choice
 import re
 import requests
+from get_rgb_index import CameraManager
 from tts_ws_python3_demo import tts_xunfei
 file_format = "pcm"  # 支持 mp3/flac/pcm
 
@@ -101,6 +102,8 @@ def recorder():
         wf.writeframes(b''.join(frames))
 
 def kimi_vision_chat(text):
+    for _ in range(10):  # 丢弃10帧确保清空缓冲区
+        cap.read()
 
     ret, frame = cap.read()
     if not ret:
@@ -295,7 +298,9 @@ if __name__ == '__main__':
     logging.basicConfig()
     app_id = "XXXXX"  # 替换为实际的app_id
     api_key = "XXXXX"  # 替换为实际的api_key
-    cap = cv2.VideoCapture(0)  # 替换为实际的摄像头设备索引
+    cam_manager = CameraManager()
+    rgb_index = cam_manager.get_rgb_camera_index()
+    cap = cv2.VideoCapture(rgb_index)  # 替换为实际的摄像头设备索引
     try:
         while True:
             recorder()
@@ -307,10 +312,8 @@ if __name__ == '__main__':
             # 在主函数中调用 kimi_network_chat，kimi_vision_chat
             if client.sentence:
                 if re.search(pattern, client.sentence):
-                    print(1)
                     kimi_network_chat(client.sentence)
                 else:
-                    print(2)
                     kimi_vision_chat(client.sentence)
     except KeyboardInterrupt:
         # 捕获Ctrl+C异常
