@@ -109,8 +109,8 @@ def on_open(ws):
 
 def tts_xunfei(text):
     global wsParam
-    wsParam = Ws_Param(APPID='9b3d20cd', APISecret='Y2E5ZGMxNDRmMjk3MDM5MGM5NjQxNjY5',
-                      APIKey='c1189be20e2326f846de2180f3f4ed38',
+    wsParam = Ws_Param(APPID='xxx', APISecret='xxx',
+                      APIKey='xxx',
                       Text=text)
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
@@ -120,8 +120,8 @@ def tts_xunfei(text):
 
 class ASRClient:
     def __init__(self):
-        self.app_id = "9b3d20cd"    # 替换为实际的app_id
-        self.api_key = "7f888960caa145a509be3b939b84e3f8"   # 替换为实际的api_key
+        self.app_id = "xxx"    # 替换为实际的app_id
+        self.api_key = "xxx"   # 替换为实际的api_key
         self.face_detector = FaceDetect()
         
     def chat(self):
