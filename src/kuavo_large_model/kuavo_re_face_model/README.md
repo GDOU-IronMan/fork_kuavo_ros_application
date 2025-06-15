@@ -27,7 +27,6 @@ python3 -m pip install matplotlib==3.5.1
 wget https://kuavo.lejurobot.com/kuavo_research_editiion/face_models/buffalo_l.zip
 mkdir -p ~/.insightface/models/buffalo_l
 unzip buffalo_l.zip -d ~/.insightface/models/buffalo_l
-cd scripts
 python3 asr_re_tts.py
 ``
 程序会先进行语音检测，当识别到语音中包含“是谁”两个字时，开始人脸检测
