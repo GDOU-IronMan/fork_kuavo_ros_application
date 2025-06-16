@@ -19,6 +19,8 @@ from wsgiref.handlers import format_date_time
 from datetime import datetime
 from time import mktime
 import _thread as thread
+import signal
+import sys
 
 # 音频参数设置
 FORMAT = pyaudio.paInt16
@@ -109,8 +111,8 @@ def on_open(ws):
 
 def tts_xunfei(text):
     global wsParam
-    wsParam = Ws_Param(APPID='9b3d20cd', APISecret='Y2E5ZGMxNDRmMjk3MDM5MGM5NjQxNjY5',
-                      APIKey='c1189be20e2326f846de2180f3f4ed38',
+    wsParam = Ws_Param(APPID='xxx', APISecret='xxx',
+                      APIKey='xxx',
                       Text=text)
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
@@ -120,9 +122,15 @@ def tts_xunfei(text):
 
 class ASRClient:
     def __init__(self):
-        self.app_id = "9b3d20cd"    # 替换为实际的app_id
-        self.api_key = "7f888960caa145a509be3b939b84e3f8"   # 替换为实际的api_key
+        self.app_id = "xxx"    # 替换为实际的app_id
+        self.api_key = "xxx"   # 替换为实际的api_key
         self.face_detector = FaceDetect()
+        self.running = True
+        signal.signal(signal.SIGINT, self.signal_handler)
+        
+    def signal_handler(self, signum, frame):
+        print("\n正在停止程序...")
+        self.running = False
         
     def chat(self):
         # 初始化PyAudio
@@ -140,40 +148,45 @@ class ASRClient:
         silence_start = None
         start_time = time.time()
 
-        while True:
-            data = stream.read(CHUNK)
-            rms = audioop.rms(data, 2)  # 计算音量
+        try:
+            while self.running:
+                data = stream.read(CHUNK, exception_on_overflow=False)
+                rms = audioop.rms(data, 2)  # 计算音量
 
-            if rms > THRESHOLD:
-                if not recording:
-                    recording = True
-                    start_time = time.time()
-                    print("开始录音")
+                if rms > THRESHOLD:
+                    if not recording:
+                        recording = True
+                        start_time = time.time()
+                        print("开始录音")
+                        silence_start = None
+                    frames.append(data)
                     silence_start = None
-                frames.append(data)
-                silence_start = None
-            else:
-                if recording:
-                    if silence_start is None:
-                        silence_start = time.time()
-                    elif time.time() - silence_start > SILENCE_DURATION:
-                        recording = False
-                        break
+                else:
+                    if recording:
+                        if silence_start is None:
+                            silence_start = time.time()
+                        elif time.time() - silence_start > SILENCE_DURATION:
+                            recording = False
+                            break
 
-            if time.time() - start_time > RECORD_SECONDS:
-                break
+                if time.time() - start_time > RECORD_SECONDS:
+                    break
 
-        # 关闭流
-        stream.stop_stream()
-        stream.close()
-        audio.terminate()
+        except KeyboardInterrupt:
+            print("\n检测到键盘中断，正在停止...")
+        finally:
+            # 关闭流
+            stream.stop_stream()
+            stream.close()
+            audio.terminate()
 
-        # 保存录音文件
-        with wave.open(INPUT_FILE, 'wb') as wf:
-            wf.setnchannels(CHANNELS)
-            wf.setsampwidth(audio.get_sample_size(FORMAT))
-            wf.setframerate(RATE)
-            wf.writeframes(b''.join(frames))
+            # 只有在有录音数据时才保存文件
+            if frames:
+                with wave.open(INPUT_FILE, 'wb') as wf:
+                    wf.setnchannels(CHANNELS)
+                    wf.setsampwidth(audio.get_sample_size(FORMAT))
+                    wf.setframerate(RATE)
+                    wf.writeframes(b''.join(frames))
 
     def process_speech(self, text):
         """处理语音识别结果"""
@@ -280,13 +293,20 @@ class ASRClient:
 def main():
     asr_client = ASRClient()
     
-    while not rospy.is_shutdown():
-        asr_client.chat()
-        file_path = "input.pcm"
-        asr_client.start_recognition()
-        asr_client.send(file_path)
-        asr_client.trecv.join()
-        asr_client.close()
+    try:
+        while not rospy.is_shutdown() and asr_client.running:
+            asr_client.chat()
+            if not asr_client.running:
+                break
+            file_path = "input.pcm"
+            asr_client.start_recognition()
+            asr_client.send(file_path)
+            asr_client.trecv.join()
+            asr_client.close()
+    except KeyboardInterrupt:
+        print("\n程序正在退出...")
+    finally:
+        print("程序已退出")
 
 if __name__ == '__main__':
     main()
