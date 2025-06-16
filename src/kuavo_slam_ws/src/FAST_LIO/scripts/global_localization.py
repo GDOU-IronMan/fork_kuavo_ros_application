@@ -119,7 +119,7 @@ def thread_tf_publisher():
     while not rospy.is_shutdown():
         xyz = tf.transformations.translation_from_matrix(T_map_to_odom)
         quat = tf.transformations.quaternion_from_matrix(T_map_to_odom)
-        br.sendTransform(xyz, quat, rospy.Time.now(), 'odom', 'map')
+        br.sendTransform(xyz, quat, rospy.Time.now() + rospy.Duration(0.005), 'odom', 'map')
         rospy.sleep(1.0/500) 
 
 
