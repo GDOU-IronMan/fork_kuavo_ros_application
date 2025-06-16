@@ -15,6 +15,7 @@ from sensor_msgs.msg import PointCloud2
 import numpy as np
 import tf
 import tf.transformations
+from sensor_msgs import point_cloud2
 
 global_map = None
 initialized = False
@@ -31,12 +32,9 @@ def pose_to_mat(pose_msg):
 
 
 def msg_to_array(pc_msg):
-    pc_array = ros_numpy.numpify(pc_msg)
-    pc = np.zeros([len(pc_array), 3])
-    pc[:, 0] = pc_array['x']
-    pc[:, 1] = pc_array['y']
-    pc[:, 2] = pc_array['z']
-    return pc
+    # 使用 point_cloud2.read_points 替代 ros_numpy.numpify
+    points = np.array(list(point_cloud2.read_points(pc_msg, field_names=('x', 'y', 'z'), skip_nans=True)))
+    return points
 
 
 def registration_at_scale(pc_scan, pc_map, initial, scale):
@@ -60,19 +58,24 @@ def inverse_se3(trans):
 
 
 def publish_point_cloud(publisher, header, pc):
-    data = np.zeros(len(pc), dtype=[
-        ('x', np.float32),
-        ('y', np.float32),
-        ('z', np.float32),
-        ('intensity', np.float32),
-    ])
-    data['x'] = pc[:, 0]
-    data['y'] = pc[:, 1]
-    data['z'] = pc[:, 2]
-    if pc.shape[1] == 4:
-        data['intensity'] = pc[:, 3]
-    msg = ros_numpy.msgify(PointCloud2, data)
-    msg.header = header
+    # 创建 PointCloud2 消息
+    fields = [
+        PointField('x', 0, PointField.FLOAT32, 1),
+        PointField('y', 4, PointField.FLOAT32, 1),
+        PointField('z', 8, PointField.FLOAT32, 1),
+        PointField('intensity', 12, PointField.FLOAT32, 1)
+    ]
+    
+    # 创建点云数据
+    points = []
+    for i in range(len(pc)):
+        point = [pc[i, 0], pc[i, 1], pc[i, 2]]
+        if pc.shape[1] == 4:
+            point.append(pc[i, 3])
+        points.append(point)
+    
+    # 创建 PointCloud2 消息
+    msg = point_cloud2.create_cloud(header, fields, points)
     publisher.publish(msg)
 
 
