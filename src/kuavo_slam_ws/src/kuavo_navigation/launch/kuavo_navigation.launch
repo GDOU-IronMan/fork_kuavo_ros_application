@@ -4,6 +4,7 @@
 
   <arg name="base_local_planner" default="dwa_local_planner" />
   <arg name="map" default="" />
+  <arg name="foxglove" default="0"/>
   <!-- 启动 move_base -->
   <node pkg="move_base" type="move_base" name="move_base" output="screen">
     <param name="base_global_planner" value="global_planner/GlobalPlanner" />
@@ -25,4 +26,7 @@
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
   </include>
+  <group if="$(arg foxglove)">
+    <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
+  </group>
 </launch>
