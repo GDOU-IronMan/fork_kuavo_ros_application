@@ -55,6 +55,14 @@
   <depend>pcl_ros</depend>
   <depend>pointcloud_to_laserscan</depend>
   <depend>octomap_server</depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+  <build_depend>python3-sqlalchemy</build_depend>
 
   <!-- The export tag contains other, unspecified, tags -->
   <export>

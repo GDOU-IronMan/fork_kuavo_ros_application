@@ -57,3 +57,8 @@ cd $kuavo_ros_application_dir
 cp -r $abs_script_dir/src/ros-foxglove-bridge/tls ~/.tls
 sudo apt-get install -y ros-noetic-ros-babel-fish
 catkin build foxglove_bridge
+
+cd $kuavo_ros_application_dir
+sudo apt-get install -y python3-pip
+pip3 install open3d==0.13.0
+catkin build navigation kuavo_navigation

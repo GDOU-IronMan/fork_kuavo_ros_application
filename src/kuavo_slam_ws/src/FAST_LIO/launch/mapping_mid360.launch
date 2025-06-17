@@ -18,7 +18,7 @@
 	</node> 
 
 	<group if="$(arg rviz)">
-	<node launch-prefix="nice" pkg="rviz" type="rviz" name="rviz" args="-d $(arg rviz_config)" output="screen"/>
+		<node launch-prefix="nice" pkg="rviz" type="rviz" name="fast_lio_rviz" args="-d $(arg rviz_config)" output="screen"/>
 	</group>
 
 </launch>

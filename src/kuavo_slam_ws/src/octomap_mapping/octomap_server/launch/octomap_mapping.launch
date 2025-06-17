@@ -10,7 +10,7 @@
 	<!-- latch 是否采用“锁存”模式：true 表示地图更新一次就发布一次，false 表示实时刷新适合动态建图。 -->
 	<arg name="latch" default="false" /> 
 	<arg name="base_frame_id" default="livox_frame" />
-	<arg name="frame_id" default="map" />
+	<arg name="frame_id" default="odom" />
 	<!-- pointcloud_max_z 和 pointcloud_min_z 用于裁剪点云数据，避免天花板和地面干扰 -->
 	<arg name="pointcloud_min_z" default="-0.5" />
 	<arg name="pointcloud_max_z" default="0.5" />

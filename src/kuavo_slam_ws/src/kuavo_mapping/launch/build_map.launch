@@ -22,8 +22,6 @@
   <!-- 启动 fast_lio -->
   <include file="$(find fast_lio)/launch/mapping_mid360.launch" />
 
-  <!-- 设置 odom to map 静态变换 -->
-	<node pkg="tf" type="static_transform_publisher" name="odom_to_map" args="0 0 0 0 0 0 map odom 100" />
 
   <!-- 启动 octomap_server 将 pointcloud convert to 2D map -->
   <include file="$(find octomap_server)/launch/octomap_mapping.launch">
