@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FGenericCrashContext>
+<RuntimeProperties>
+<CrashVersion>3</CrashVersion>
+<ExecutionGuid>D791B205BD034101B7B015705CD87F7B</ExecutionGuid>
+<CrashGUID>UE4CC-Linux-AF881ECE727A4ABEA744EE1A11C84EC5_0000</CrashGUID>
+<IsEnsure>false</IsEnsure>
+<IsAssert>false</IsAssert>
+<CrashType>Crash</CrashType>
+<ErrorMessage>Caught signal</ErrorMessage>
+<CrashReporterMessage></CrashReporterMessage>
+<ProcessId>178961</ProcessId>
+<SecondsSinceStart>2</SecondsSinceStart>
+<IsInternalBuild>false</IsInternalBuild>
+<IsPerforceBuild>false</IsPerforceBuild>
+<IsSourceDistribution>false</IsSourceDistribution>
+<GameName>UE4-LivoxViewer2</GameName>
+<ExecutableName>LivoxViewer2</ExecutableName>
+<BuildConfiguration>Development</BuildConfiguration>
+<GameSessionID></GameSessionID>
+<Symbols>**UE4*Release-4.25-CL-0-Linux-Development</Symbols>
+<PlatformName>LinuxNoEditor</PlatformName>
+<PlatformNameIni>Linux</PlatformNameIni>
+<EngineMode>Game</EngineMode>
+<EngineModeEx>Unset</EngineModeEx>
+<DeploymentName></DeploymentName>
+<EngineVersion>4.25.4-0+++UE4+Release-4.25</EngineVersion>
+<CommandLine> LivoxViewer2</CommandLine>
+<LanguageLCID>0</LanguageLCID>
+<AppDefaultLocale>en_US</AppDefaultLocale>
+<BuildVersion>++UE4+Release-4.25-CL-0</BuildVersion>
+<IsUE4Release>false</IsUE4Release>
+<IsRequestingExit>false</IsRequestingExit>
+<UserName></UserName>
+<BaseDir>/home/rongman/Downloads/LivoxViewer2 for Ubuntu v2.3.0/LivoxViewer2/Binaries/Linux/</BaseDir>
+<RootDir>/home/rongman/Downloads/LivoxViewer2 for Ubuntu v2.3.0/</RootDir>
+<MachineId>E4A0FAB22B4A4540BFFD33FBB4357271-000003E8</MachineId>
+<LoginId>e4a0fab22b4a4540bffd33fbb4357271-000003e8</LoginId>
+<EpicAccountId></EpicAccountId>
+<SourceContext></SourceContext>
+<UserDescription></UserDescription>
+<UserActivityHint></UserActivityHint>
+<CrashDumpMode>0</CrashDumpMode>
+<GameStateName>GameState</GameStateName>
+<Misc.NumberOfCores>12</Misc.NumberOfCores>
+<Misc.NumberOfCoresIncludingHyperthreads>20</Misc.NumberOfCoresIncludingHyperthreads>
+<Misc.Is64bitOperatingSystem>1</Misc.Is64bitOperatingSystem>
+<Misc.CPUVendor>GenuineIntel</Misc.CPUVendor>
+<Misc.CPUBrand>12th Gen Intel(R) Core(TM) i7-12700</Misc.CPUBrand>
+<Misc.PrimaryGPUBrand>GenericGPUBrand</Misc.PrimaryGPUBrand>
+<Misc.OSVersionMajor>GenericOSVersionLabel</Misc.OSVersionMajor>
+<Misc.OSVersionMinor>GenericOSSubVersionLabel</Misc.OSVersionMinor>
+<MemoryStats.TotalPhysical>67154931712</MemoryStats.TotalPhysical>
+<MemoryStats.TotalVirtual>6442442752</MemoryStats.TotalVirtual>
+<MemoryStats.PageSize>4096</MemoryStats.PageSize>
+<MemoryStats.TotalPhysicalGB>63</MemoryStats.TotalPhysicalGB>
+<MemoryStats.AvailablePhysical>58573041664</MemoryStats.AvailablePhysical>
+<MemoryStats.AvailableVirtual>6441394176</MemoryStats.AvailableVirtual>
+<MemoryStats.UsedPhysical>350056448</MemoryStats.UsedPhysical>
+<MemoryStats.PeakUsedPhysical>393056256</MemoryStats.PeakUsedPhysical>
+<MemoryStats.UsedVirtual>3349151744</MemoryStats.UsedVirtual>
+<MemoryStats.PeakUsedVirtual>3365019648</MemoryStats.PeakUsedVirtual>
+<MemoryStats.bIsOOM>0</MemoryStats.bIsOOM>
+<MemoryStats.OOMAllocationSize>0</MemoryStats.OOMAllocationSize>
+<MemoryStats.OOMAllocationAlignment>0</MemoryStats.OOMAllocationAlignment>
+<NumMinidumpFramesToIgnore>0</NumMinidumpFramesToIgnore>
+<CallStack></CallStack>
+<PCallStack>
+ LivoxViewer2 0x0000000000200000 + 2cb3d6c 
+ LivoxViewer2 0x0000000000200000 + 2d9b498 
+ LivoxViewer2 0x0000000000200000 + 3d6e33d 
+ LivoxViewer2 0x0000000000200000 + 3d796b7 
+ LivoxViewer2 0x0000000000200000 + 3d701dd 
+ LivoxViewer2 0x0000000000200000 + 3d6fdbb 
+ LivoxViewer2 0x0000000000200000 + 3d70c20 
+ LivoxViewer2 0x0000000000200000 + 3d701dd 
+ LivoxViewer2 0x0000000000200000 + 3d6fdbb 
+ LivoxViewer2 0x0000000000200000 + 3d70c20 
+ LivoxViewer2 0x0000000000200000 + 3d701dd 
+ LivoxViewer2 0x0000000000200000 + 3c18837 
+ LivoxViewer2 0x0000000000200000 + 3d75884 
+ LivoxViewer2 0x0000000000200000 + 5ae0b49 
+ LivoxViewer2 0x0000000000200000 + 5adf0a3 
+ LivoxViewer2 0x0000000000200000 + 5ac382d 
+ LivoxViewer2 0x0000000000200000 + 5aa7e10 
+ LivoxViewer2 0x0000000000200000 + 5aa7bcb 
+ LivoxViewer2 0x0000000000200000 + 5ac363c 
+ LivoxViewer2 0x0000000000200000 + 5a85f54 
+ LivoxViewer2 0x0000000000200000 + 5a862fe 
+ LivoxViewer2 0x0000000000200000 + 5ac363c 
+ LivoxViewer2 0x0000000000200000 + 5adeea7 
+ LivoxViewer2 0x0000000000200000 + 5ac363c 
+ LivoxViewer2 0x0000000000200000 + 5adfbce 
+ LivoxViewer2 0x0000000000200000 + 5b6cd37 
+ LivoxViewer2 0x0000000000200000 + 3c18837 
+ LivoxViewer2 0x0000000000200000 + 3d6f19a 
+ LivoxViewer2 0x0000000000200000 + 3d79eb9 
+ LivoxViewer2 0x0000000000200000 + 3d701dd 
+ LivoxViewer2 0x0000000000200000 + 3d6fdbb 
+ LivoxViewer2 0x0000000000200000 + 3d70c20 
+ LivoxViewer2 0x0000000000200000 + 3d701dd 
+ LivoxViewer2 0x0000000000200000 + 3d6fdbb 
+ LivoxViewer2 0x0000000000200000 + 3d70c20 
+ LivoxViewer2 0x0000000000200000 + 3d701dd 
+ LivoxViewer2 0x0000000000200000 + 3c18837 
+ LivoxViewer2 0x0000000000200000 + 3d75884 
+ LivoxViewer2 0x0000000000200000 + 5fecbea 
+ LivoxViewer2 0x0000000000200000 + 6003063 
+ LivoxViewer2 0x0000000000200000 + 60023e7 
+ LivoxViewer2 0x0000000000200000 + 6da5526 
+ LivoxViewer2 0x0000000000200000 + 64a5c23 
+ LivoxViewer2 0x0000000000200000 + 64a6273 
+ LivoxViewer2 0x0000000000200000 + 6d77d39 
+ LivoxViewer2 0x0000000000200000 + 6c8a7d7 
+ LivoxViewer2 0x0000000000200000 + 6c86ab6 
+ LivoxViewer2 0x0000000000200000 + 6c8811a 
+ LivoxViewer2 0x0000000000200000 + 647b11d 
+ LivoxViewer2 0x0000000000200000 + 2b8c821 
+ LivoxViewer2 0x0000000000200000 + 2b935da 
+ LivoxViewer2 0x0000000000200000 + 7582cfb 
+      libc.so 0x0000000027a00000 + 29d90   
+      libc.so 0x0000000027a00000 + 29e40   
+ LivoxViewer2 0x0000000000200000 + 2b87029 
+</PCallStack>
+<PCallStackHash>FE6BC11B8D70C9CC4AA22BEE054EA40192AE2D3D</PCallStackHash>
+</RuntimeProperties>
+<PlatformProperties>
+<PlatformCallbackResult>0</PlatformCallbackResult>
+</PlatformProperties>
+<EngineData>
+<RHI.RHIName>OpenGL</RHI.RHIName>
+<RHI.AdapterName>NVIDIA GeForce RTX 4060 Ti/PCIe/SSE2</RHI.AdapterName>
+<RHI.InternalDriverVersion>4.3.0 NVIDIA 560.35.03</RHI.InternalDriverVersion>
+<RHI.FeatureLevel>SM5</RHI.FeatureLevel>
+</EngineData>
+<GameData>
+</GameData>
+</FGenericCrashContext>
