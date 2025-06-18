@@ -1,0 +1,19 @@
+<launch>
+  <arg name="map" default="" />
+  
+  <!-- 不保存 fast_lio 算法生成的 pointcloud -->
+  <param name="/pcd_save/pcd_save_en" type="bool" value="false" />
+
+  <!-- 启动 livox_ros_driver2 -->
+  <include file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch" />
+
+  <!-- 启动 pointcloud_to_laserscan -->
+  <include file="$(find livox_ros_driver2)/launch_ROS1/pointcloud_to_laserscan_node.launch" />
+
+  <!-- 启动 fast_lio -->
+  <include file="$(find fast_lio)/launch/mapping_mid360.launch">
+    <arg name="rviz_config" value="$(find kuavo_mapping)/rviz/load_map.rviz" />
+  </include>
+  
+  <node pkg="kuavo_mapping" type="map_manager.py" name="map_manager" output="screen" args="--map $(arg map)" />
+</launch>

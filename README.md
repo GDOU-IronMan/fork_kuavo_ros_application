@@ -2,25 +2,16 @@
 ![Kuavo图片](./docs/imgs/banner-kuavo.jpg)
 ## 基础信息
 
-* 用户名：kuavo
-* 密码：leju_kuavo
-* Ubuntu 版本：22.04
 
-```bash
-kuavo@kuavo-NUC12WSKi7:~$ lsb_release -a
-No LSB modules are available.
-Distributor ID:	Ubuntu
-Description:	Ubuntu 22.04.3 LTS
-Release:	22.04
-Codename:	jammy
-```
+  - 上位机如果是i7，对应的：
+    - 用户名：kuavo
+    - 密码：leju_kuavo
+    - Ubuntu 版本：22.04
 
-* 系统内核版本：6.2.0-26-generic
-
-```bash
-kuavo@kuavo-NUC12WSKi7:~$ uname -r
-6.2.0-26-generic
-```
+  - 上位机如果是AGX或NX，对应的：
+    - 用户名：leju_kuavo
+    - 密码：leju_kuavo
+    - Ubuntu 版本：20.04
 
 ## 基础环境功能包讲解
 ```mermaid
@@ -97,10 +88,19 @@ moveit_interface_plan
 ## 快速构建 & 快速启动
 ### (1) glone & build your workspace
 ```bash
-git clone https://www.lejuhub.com/ros-application-team/kuavo_ros_application.git   # Clone Apriltag library
+git clone https://gitee.com/leju-robot/kuavo_ros_application.git  
 cd ~/kuavo_ros_application
-git checkout ros1_main     # 切换为ros1_main分支
+# 拉取开源仓库时默认为master分支
 source /opt/ros/noetic/setup.bash
+
+# 安装依赖
+chmod +x ./src/kuavo_speech_synthesis/install.sh
+sudo ./install.sh
+sudo apt-get install portaudio19-dev python3-pyaudio
+pip install pyyaml pygame SpeechRecognition  websocket-client pyserial argparse
+
+# 构建雷达导航功能包
+./src/kuavo_slam_ws/build_kuavo_slam_ws.sh
 
 catkin build apriltag_ros  # 优先编译apriltag_ros
 catkin build               # 之前所有功能包进行编译
@@ -128,7 +128,22 @@ roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true enable_wrist_cam
   - all_enable 启动相机时是否启用yolo检测及二维码检测功能
   - enable_wrist_camera 是否使用手腕相机
 
-### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
+### (3) 启动 websocket 服务
+
+在启动机器人站起来后，运行：
+
+```bash
+cd ~/kuavo_ros_application
+source /opt/ros/noetic/setup.bash
+catkin build kuavo_msgs
+source ~/kuavo_ros_application/devel/setup.bash 
+roslaunch rosbridge_server rosbridge_websocket.launch port:=9090
+```
+
+然后可以使用 kuavo_humanoid_sdk 的 websocket 模式通过 9090 端口远程控制机器人。
+
+
+### (4) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
 ## 环境配置
 
@@ -169,121 +184,6 @@ sudo apt install net-tools
 ```bash
 ip addr show
 ```
-
-## 开发环境配置  
-### 安装ros2  
-* C++ 版本：11.4.0
-* Python 版本：3.10.12
-* ROS2 版本：Humble Hawksbill，官方文档链接：https://docs.ros.org/en/humble/
-
-安装步骤参考链接：https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html
-
-每次运行前需要执行 source 指令设置环境，执行下列指令将 source 指令添加到 bash 配置文件中，方便后续使用
-
-```bash
-echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
-```
-
-安装完成后启动两个终端进行测试，在第一个终端启动 C++ talker
-
-```bash
-kuavo@kuavo-NUC12WSKi7:~$ ros2 run demo_nodes_cpp talker
-[INFO] [1699249788.302062448] [talker]: Publishing: 'Hello World: 1'
-[INFO] [1699249789.302019353] [talker]: Publishing: 'Hello World: 2'
-[INFO] [1699249790.302039400] [talker]: Publishing: 'Hello World: 3'
-[INFO] [1699249791.302076056] [talker]: Publishing: 'Hello World: 4'
-[INFO] [1699249792.302078688] [talker]: Publishing: 'Hello World: 5'
-[INFO] [1699249793.302099463] [talker]: Publishing: 'Hello World: 6'
-[INFO] [1699249794.302084377] [talker]: Publishing: 'Hello World: 7'
-[INFO] [1699249795.302111023] [talker]: Publishing: 'Hello World: 8'
-[INFO] [1699249796.302129680] [talker]: Publishing: 'Hello World: 9'
-```
-
-在另一个终端启动 Python listener
-
-```bash
-kuavo@kuavo-NUC12WSKi7:~$ ros2 run demo_nodes_py listener
-[INFO] [1699249818.312333211] [listener]: I heard: [Hello World: 31]
-[INFO] [1699249819.305027003] [listener]: I heard: [Hello World: 32]
-[INFO] [1699249820.304173906] [listener]: I heard: [Hello World: 33]
-[INFO] [1699249821.304101842] [listener]: I heard: [Hello World: 34]
-[INFO] [1699249822.304557827] [listener]: I heard: [Hello World: 35]
-[INFO] [1699249823.304052685] [listener]: I heard: [Hello World: 36]
-[INFO] [1699249824.304549274] [listener]: I heard: [Hello World: 37]
-```
-
-### 安装 rqt（在 ROS 2 中，rqt 是一个图形化工具框架，用于可视化和调试 ROS 2 系统。它提供了一系列的插件和界面，使用户能够以图形化的方式监视和控制 ROS 2 的各个方面）  
-
-```bash
-sudo apt update
-sudo apt install ~nros-humble-rqt*
-```
-
-### 安装 colcon 工具（ROS 2中用于构建和管理软件包的工具）  
-
-```bash
-sudo apt install python3-colcon-common-extensions
-```
-
-### 安装librealsense SDK  
-1.添加公钥：  
-```bash
-sudo mkdir -p /etc/apt/keyrings
-curl -sSf https://librealsense.intel.com/Debian/librealsense.pgp | sudo tee /etc/apt/keyrings/librealsense.pgp > /dev/null
-```
-
-2.安装HTTPS支持：
-```bash
-sudo apt-get install apt-transport-https
-```
-
-3.将服务器添加到存储库列表
-```bash
-echo "deb [signed-by=/etc/apt/keyrings/librealsense.pgp] https://librealsense.intel.com/Debian/apt-repo `lsb_release -cs` main" | \
-sudo tee /etc/apt/sources.list.d/librealsense.list
-sudo apt-get update
-```
-
-4.安装库文件
-```bash
-sudo apt-get install ros-noetic-realsense2-camera
-sudo apt-get install librealsense2-utils
-```
-
-### 源码编译 -- ros1 noetic
-* 机器内部 ubuntu22.04 搭载了ros1 noetic源码编译好的环境，但是使用的时候需要激活一下
-* 如果需要使用ros1环境，直接终端输入`sros1` 或者 `source ~/ros_catkin_ws/install_isolated/local_setup.bash` 即可以激活ros1环境
-```bash
-alias sros1='source ~/ros_catkin_ws/install_isolated/local_setup.bash'
-```
-
-### 奥比中光相机
-
-`奥比中光(Orbbec)相机驱动`
-  1. 安装依赖
-      ```bash
-      sudo apt install libgflags-dev ros-$ROS_DISTRO-image-geometry ros-$ROS_DISTRO-camera-info-manager \
-      ros-$ROS_DISTRO-image-transport ros-$ROS_DISTRO-image-publisher libgoogle-glog-dev libusb-1.0-0-dev libeigen3-dev \
-      ros-$ROS_DISTRO-diagnostic-updater ros-$ROS_DISTRO-diagnostic-msgs
-      ```
-  2. 编译
-      ```
-      catkin build orbbec_camera
-      ```
-  3. 安装udev规则：
-      ```bash
-      source devel/setup.bash
-      cd src/OrbbecSDK_ROS1/scripts
-      sudo cp 99-obsensor-ros1-libusb.rules /etc/udev/rules.d/99-obsensor-libusb.rules
-      sudo udevadm control --reload && sudo udevadm trigger
-      ```
-  4. 启动摄像头(确保相机已经连接机器)
-      ```
-      source devel/setup.bash
-      roslaunch orbbec_camera gemini_330_series.launch
-      ```
-  5. 更多详情
-      关于相机节点启动配置参数，提供的话题以及服务详情请参阅 [Orbbec ROS SDK](https://www.orbbec.com.cn/index/Gemini330/info.html?cate=119&id=152)
 
 ## 启动所有相机
 
@@ -330,3 +230,45 @@ alias sros1='source ~/ros_catkin_ws/install_isolated/local_setup.bash'
 5. 打开 VNC 查看 Rviz 输出
 
     上位机VNC地址为: IP:5902
+
+## 使用雷达进行建图
+
+
+1. 前期准备
+
+配置好上位机的静态 ip 以及雷达的 ip ，参考文档[雷达配置](src/kuavo_slam_ws/LivoxViewer2/readme.md)
+
+2. 开始建图
+
+```bash
+export DISPLAY=:1.0 # 请根据 VNC 实际的 display 设置
+source devel/setup.bash
+roslaunch kuavo_mapping build_map.launch
+```
+
+3. 建图完成后，保存地图
+
+```bash
+$ rosrun kuavo_mapping save_map.sh        
+[ INFO] [1749537766.016532574]: Waiting for the map
+[ INFO] [1749537766.265368555]: Received a 172 X 371 map @ 0.050 m/pix
+[ INFO] [1749537766.265390464]: Writing map occupancy data to /root/maps/map_2025-06-10_06-42-45.pgm
+[ INFO] [1749537766.266293740]: Writing map occupancy data to /root/maps/map_2025-06-10_06-42-45.yaml
+[ INFO] [1749537766.266329242]: Done
+
+🔧 已修复 YAML 文件中的 'nan'：/root/maps/map_2025-06-10_06-42-45.yaml
+✅ 地图已保存到 ~/maps/map_2025-06-10_06-42-45.pgm 和 .yaml
+⏳ 等待 PCD 文件生成...
+...
+✅ PCD 文件已保存到 ~/pcd/map_2025-06-10_06-42-45.pcd
+```
+
+这个时候会把 3d 点云数据和 2d 地图数据保存，当出现 `⏳ 等待 PCD 文件生成...` 时，你需要将 `build_map.launch` 程序 Control + C 停止，程序停止后 pcd 文件才会生成
+
+4. 加载地图
+
+```bash
+roslaunch kuavo_mapping load_map.launch map_file:=map_2025-06-10_06-32-12.yaml pcd_file:=map_2025-06-10_06-32-12.pcd
+```
+
+`map_file` 和 `pcd_file` 需要根据实际保存的文件名进行修改。
