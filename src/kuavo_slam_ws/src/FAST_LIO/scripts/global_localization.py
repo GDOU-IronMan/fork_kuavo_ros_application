@@ -8,7 +8,6 @@ import time
 
 import open3d as o3d
 import rospy
-import ros_numpy
 from geometry_msgs.msg import PoseWithCovarianceStamped, Pose, Point, Quaternion
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2
