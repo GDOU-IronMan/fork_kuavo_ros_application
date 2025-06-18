@@ -4,7 +4,8 @@
 
   <arg name="base_local_planner" default="dwa_local_planner" />
   <arg name="map" default="" />
-  <arg name="foxglove" default="0"/>
+  <arg name="foxglove" default="true"/>
+  <arg name="sim" default="true"/>
   <!-- 启动 move_base -->
   <node pkg="move_base" type="move_base" name="move_base" output="screen">
     <param name="base_global_planner" value="global_planner/GlobalPlanner" />
@@ -12,6 +13,11 @@
     <param name="base_local_planner" value="base_local_planner/TrajectoryPlannerROS" if="$(eval base_local_planner == 'base_local_planner')" />
     <param name="base_local_planner" value="teb_local_planner/TebLocalPlannerROS" if="$(eval base_local_planner == 'teb_local_planner')" />
     <param name="base_local_planner" value="eband_local_planner/EBandLocalPlannerROS" if="$(eval base_local_planner == 'eband_local_planner')" />
+    
+    <param name="DWAPlannerROS/odom_topic" value="/odom" if="$(arg sim)" />
+    <param name="global_costmap/robot_base_frame" value="base_link" if="$(arg sim)" />
+    <param name="local_costmap/robot_base_frame" value="base_link" if="$(arg sim)" />
+
     <rosparam file="$(find kuavo_navigation)/config/global_planner_params.yaml" command="load" />
     <rosparam file="$(find kuavo_navigation)/config/$(arg base_local_planner)_params.yaml" command="load" />
     <rosparam file="$(find kuavo_navigation)/config/move_base_params.yaml" command="load" />
@@ -22,7 +28,7 @@
   </node>
 
   <node pkg="fast_lio" type="global_localization.py" name="global_localization" output="screen" />
-  <!-- <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" /> -->
+  <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" />
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
   </include>

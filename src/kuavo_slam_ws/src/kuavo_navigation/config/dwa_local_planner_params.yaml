@@ -1,4 +1,5 @@
 DWAPlannerROS:
+  odom_topic: /Odometry
   holonomic_robot: false
  
 # Robot Configuration Parameters
