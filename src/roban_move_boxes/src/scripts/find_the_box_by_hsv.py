@@ -7,6 +7,7 @@ from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge, CvBridgeError
 import numpy as np
+# from ultralytics import YOLO
 
 class ImageProcessor:
     def __init__(self):
@@ -19,7 +20,7 @@ class ImageProcessor:
         self.twist = Twist()
 
         # 启动 OpenCV 窗口线程
-        cv2.startWindowThread()
+        # cv2.startWindowThread()
 
         # 图像订阅者，订阅原始图像话题
         self.image_sub = rospy.Subscriber("/camera/color/image_raw", Image, self.image_callback)
@@ -30,23 +31,28 @@ class ImageProcessor:
         # 创建 cmd_vel 话题发布者
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
 
-        # 创建控制窗口和滑动条
+        # self.model = YOLO("/home/robot/Projects/kuavo_ros_application/src/roban_move_boxes/model/best.pt")
+
         cv2.namedWindow('Controls')
-        # 初始化 HSV 最小值和最大值
-        cv2.createTrackbar('H Min', 'Controls', 0, 179, lambda x: None)
-        cv2.createTrackbar('H Max', 'Controls', 255, 179, lambda x: None)
+        cv2.createTrackbar('H Min', 'Controls', 40, 179, lambda x: None)
+        cv2.createTrackbar('H Max', 'Controls', 179, 179, lambda x: None)
         cv2.createTrackbar('S Min', 'Controls', 80, 255, lambda x: None)
         cv2.createTrackbar('S Max', 'Controls', 255, 255, lambda x: None)
         cv2.createTrackbar('V Min', 'Controls', 50, 255, lambda x: None)
         cv2.createTrackbar('V Max', 'Controls', 255, 255, lambda x: None)
 
     def image_callback(self, data):
+
         rate = rospy.Rate(30)
         try:
             # 将 ROS Image 转换为 OpenCV 格式
             cv_image = self.bridge.imgmsg_to_cv2(data, "bgr8")
 
             frame= cv_image
+
+            # results = self.model(frame,conf=0.25)
+            # for result in results:
+            #     print(result.boxes)  # Boxes object for bounding box outputs
 
             # 对图像进行滤波
             frame = cv2.GaussianBlur(frame, (5, 5), 0)
@@ -92,8 +98,6 @@ class ImageProcessor:
             center_x = frame.shape[1] // 2
             center_y = frame.shape[0] // 2
 
-            # center_y = frame.shape[0] - frame.shape[0] // 4
-
             offset_x=0
             offset_y=0
 
@@ -104,56 +108,56 @@ class ImageProcessor:
                 cy = int(moments['m01'] / moments['m00'])
                 cv2.circle(frame, (cx, cy), 5, (0, 255, 0), -1)  # 绘制质点
 
-                # # 计算质点和图像执行的偏移量
-                # offset_x = cx - center_x
-                # offset_y = cy - center_y
-                # # 绘制偏移量
-                # cv2.putText(frame, f'Offset X: {offset_x}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
-                # cv2.putText(frame, f'Offset Y: {offset_y}', (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+                # 计算质点和图像执行的偏移量
+                offset_x = cx - center_x
+                offset_y = cy - center_y
+                # 绘制偏移量
+                cv2.putText(frame, f'Offset X: {offset_x}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+                cv2.putText(frame, f'Offset Y: {offset_y}', (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
 
 
-            # # 控制机器人运动
-            # if offset_x > 50:
-            #     rospy.loginfo("Turn right")
-            #     self.twist.linear.x = 0.0
-            #     self.twist.angular.z = -0.1
-            #     self.cmd_vel_pub.publish(self.twist)
-            #
-            # elif offset_x < -50:
-            #     rospy.loginfo("Turn left")
-            #     self.twist.linear.x = 0.0
-            #     self.twist.angular.z = 0.1
-            #     self.cmd_vel_pub.publish(self.twist)
-            #
-            # else:
-            #     if offset_y > 20:
-            #         rospy.loginfo("Move backward")
-            #         self.twist.linear.x = -0.4
-            #         self.twist.angular.z = 0.0
-            #         self.cmd_vel_pub.publish(self.twist)
-            #
-            #     elif offset_y < -10:
-            #         rospy.loginfo("Move forward")
-            #         self.twist.linear.x = 0.4
-            #         self.twist.angular.z = 0.0
-            #         self.cmd_vel_pub.publish(self.twist)
-            #
-            #     else:
-            #         # 停止机器人运动
-            #         rospy.loginfo("Stop")
-            #         self.twist.linear.x = 0.0
-            #         self.twist.angular.z = 0.0
-            #         self.cmd_vel_pub.publish(self.twist)
-            #
-            #         # 开始进行抓取动作
-            #         rospy.loginfo("Start grab")
+            # 控制机器人运动
+            if offset_x > 50:
+                rospy.loginfo("Turn right")
+                self.twist.linear.x = 0.0
+                self.twist.angular.z = -0.1
+                self.cmd_vel_pub.publish(self.twist)
+
+            elif offset_x < -50:
+                rospy.loginfo("Turn left")
+                self.twist.linear.x = 0.0
+                self.twist.angular.z = 0.1
+                self.cmd_vel_pub.publish(self.twist)
+
+            else:
+                if offset_y > 20:
+                    rospy.loginfo("Move backward")
+                    self.twist.linear.x = -0.4
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                elif offset_y < -50:
+                    rospy.loginfo("Move forward")
+                    self.twist.linear.x = 0.4
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                else:
+                    # 停止机器人运动
+                    rospy.loginfo("Stop")
+                    self.twist.linear.x = 0.0
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                    # 开始进行抓取动作
+                    rospy.loginfo("Start grab")
 
             # 应用掩膜到原始图像
             result = cv2.bitwise_and(frame, frame, mask=mask)
 
-            # # 绘制图像中心坐标系
-            # cv2.line(frame, (center_x, 0), (center_x, frame.shape[0]), (0, 0, 255), 2)
-            # cv2.line(frame, (0, center_y), (frame.shape[1], center_y), (0, 0, 255), 2)
+            # 绘制图像中心坐标系
+            cv2.line(frame, (center_x, 0), (center_x, frame.shape[0]), (0, 0, 255), 2)
+            cv2.line(frame, (0, center_y), (frame.shape[1], center_y), (0, 0, 255), 2)
 
             # 显示原始图像、HSV 图像、掩膜和处理结果
             cv2.imshow('Original', frame)
