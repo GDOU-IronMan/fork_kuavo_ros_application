@@ -1079,11 +1079,7 @@ int main(int argc, char** argv)
         string all_points_dir(string(string(ROOT_DIR) + "PCD/") + file_name);
         pcl::PCDWriter pcd_writer;
         cout << "current scan saved to /PCD/" << file_name<<endl;
-        
-        // Apply final crop box filter before saving final PCD
-        PointCloudXYZI::Ptr pcl_final_cropped(new PointCloudXYZI());
-        applyCropBoxFilter(pcl_wait_save, pcl_final_cropped);
-        pcd_writer.writeBinary(all_points_dir, *pcl_final_cropped);
+        pcd_writer.writeBinary(all_points_dir, *pcl_wait_save);
     }
 
     fout_out.close();
