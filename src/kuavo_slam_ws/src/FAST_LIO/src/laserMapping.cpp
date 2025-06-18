@@ -51,6 +51,7 @@
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 #include <pcl/filters/voxel_grid.h>
+#include <pcl/filters/crop_box.h>
 #include <pcl/io/pcd_io.h>
 #include <sensor_msgs/PointCloud2.h>
 #include <tf/transform_datatypes.h>
@@ -89,6 +90,10 @@ double last_timestamp_lidar = 0, last_timestamp_imu = -1.0;
 double gyr_cov = 0.1, acc_cov = 0.1, b_gyr_cov = 0.0001, b_acc_cov = 0.0001;
 double filter_size_corner_min = 0, filter_size_surf_min = 0, filter_size_map_min = 0, fov_deg = 0;
 double cube_len = 0, HALF_FOV_COS = 0, FOV_DEG = 0, total_distance = 0, lidar_end_time = 0, first_lidar_time = 0.0;
+bool crop_box_enable = false;
+double crop_box_min_x = -50.0, crop_box_max_x = 50.0;
+double crop_box_min_y = -50.0, crop_box_max_y = 50.0;
+double crop_box_min_z = -10.0, crop_box_max_z = 10.0;
 int    effct_feat_num = 0, time_log_counter = 0, scan_count = 0, publish_count = 0;
 int    iterCount = 0, feats_down_size = 0, NUM_MAX_ITERATIONS = 0, laserCloudValidNum = 0, pcd_save_interval = -1, pcd_index = 0;
 bool   point_selected_surf[100000] = {0};
@@ -116,6 +121,7 @@ PointCloudXYZI::Ptr _featsArray;
 
 pcl::VoxelGrid<PointType> downSizeFilterSurf;
 pcl::VoxelGrid<PointType> downSizeFilterMap;
+pcl::CropBox<PointType> cropBoxFilter;
 
 KD_TREE<PointType> ikdtree;
 
@@ -217,6 +223,16 @@ void RGBpointBodyLidarToIMU(PointType const * const pi, PointType * const po)
     po->y = p_body_imu(1);
     po->z = p_body_imu(2);
     po->intensity = pi->intensity;
+}
+
+void applyCropBoxFilter(PointCloudXYZI::Ptr input_cloud, PointCloudXYZI::Ptr output_cloud)
+{
+    if (crop_box_enable && input_cloud->points.size() > 0) {
+        cropBoxFilter.setInputCloud(input_cloud);
+        cropBoxFilter.filter(*output_cloud);
+    } else {
+        *output_cloud = *input_cloud;
+    }
 }
 
 void points_cache_collect()
@@ -490,8 +506,12 @@ void publish_frame_world(const ros::Publisher & pubLaserCloudFull)
                                 &laserCloudWorld->points[i]);
         }
 
+        // Apply crop box filter
+        PointCloudXYZI::Ptr laserCloudWorldCropped(new PointCloudXYZI());
+        applyCropBoxFilter(laserCloudWorld, laserCloudWorldCropped);
+
         sensor_msgs::PointCloud2 laserCloudmsg;
-        pcl::toROSMsg(*laserCloudWorld, laserCloudmsg);
+        pcl::toROSMsg(*laserCloudWorldCropped, laserCloudmsg);
         laserCloudmsg.header.stamp = ros::Time().fromSec(lidar_end_time);
         laserCloudmsg.header.frame_id = "odom";
         pubLaserCloudFull.publish(laserCloudmsg);
@@ -512,7 +532,11 @@ void publish_frame_world(const ros::Publisher & pubLaserCloudFull)
             RGBpointBodyToWorld(&feats_undistort->points[i], \
                                 &laserCloudWorld->points[i]);
         }
-        *pcl_wait_save += *laserCloudWorld;
+        
+        // Apply crop box filter before saving
+        PointCloudXYZI::Ptr laserCloudWorldCropped(new PointCloudXYZI());
+        applyCropBoxFilter(laserCloudWorld, laserCloudWorldCropped);
+        *pcl_wait_save += *laserCloudWorldCropped;
 
         static int scan_wait_num = 0;
         scan_wait_num ++;
@@ -540,8 +564,12 @@ void publish_frame_body(const ros::Publisher & pubLaserCloudFull_body)
                             &laserCloudIMUBody->points[i]);
     }
 
+    // Apply crop box filter (Note: this is in IMU body frame, may need coordinate transformation)
+    PointCloudXYZI::Ptr laserCloudIMUBodyCropped(new PointCloudXYZI());
+    applyCropBoxFilter(laserCloudIMUBody, laserCloudIMUBodyCropped);
+
     sensor_msgs::PointCloud2 laserCloudmsg;
-    pcl::toROSMsg(*laserCloudIMUBody, laserCloudmsg);
+    pcl::toROSMsg(*laserCloudIMUBodyCropped, laserCloudmsg);
     laserCloudmsg.header.stamp = ros::Time().fromSec(lidar_end_time);
     laserCloudmsg.header.frame_id = "livox_frame";
     pubLaserCloudFull_body.publish(laserCloudmsg);
@@ -557,8 +585,13 @@ void publish_effect_world(const ros::Publisher & pubLaserCloudEffect)
         RGBpointBodyToWorld(&laserCloudOri->points[i], \
                             &laserCloudWorld->points[i]);
     }
+    
+    // Apply crop box filter
+    PointCloudXYZI::Ptr laserCloudWorldCropped(new PointCloudXYZI());
+    applyCropBoxFilter(laserCloudWorld, laserCloudWorldCropped);
+    
     sensor_msgs::PointCloud2 laserCloudFullRes3;
-    pcl::toROSMsg(*laserCloudWorld, laserCloudFullRes3);
+    pcl::toROSMsg(*laserCloudWorldCropped, laserCloudFullRes3);
     laserCloudFullRes3.header.stamp = ros::Time().fromSec(lidar_end_time);
     laserCloudFullRes3.header.frame_id = "odom";
     pubLaserCloudEffect.publish(laserCloudFullRes3);
@@ -789,6 +822,13 @@ int main(int argc, char** argv)
     nh.param<bool>("mapping/extrinsic_est_en", extrinsic_est_en, true);
     nh.param<bool>("pcd_save/pcd_save_en", pcd_save_en, false);
     nh.param<int>("pcd_save/interval", pcd_save_interval, -1);
+    nh.param<bool>("crop_box/enable", crop_box_enable, false);
+    nh.param<double>("crop_box/min_x", crop_box_min_x, -50.0);
+    nh.param<double>("crop_box/max_x", crop_box_max_x, 50.0);
+    nh.param<double>("crop_box/min_y", crop_box_min_y, -50.0);
+    nh.param<double>("crop_box/max_y", crop_box_max_y, 50.0);
+    nh.param<double>("crop_box/min_z", crop_box_min_z, -10.0);
+    nh.param<double>("crop_box/max_z", crop_box_max_z, 10.0);
     nh.param<vector<double>>("mapping/extrinsic_T", extrinT, vector<double>());
     nh.param<vector<double>>("mapping/extrinsic_R", extrinR, vector<double>());
 
@@ -812,6 +852,18 @@ int main(int argc, char** argv)
     memset(res_last, -1000.0f, sizeof(res_last));
     downSizeFilterSurf.setLeafSize(filter_size_surf_min, filter_size_surf_min, filter_size_surf_min);
     downSizeFilterMap.setLeafSize(filter_size_map_min, filter_size_map_min, filter_size_map_min);
+    
+    // Initialize crop box filter
+    if (crop_box_enable) {
+        Eigen::Vector4f min_point(crop_box_min_x, crop_box_min_y, crop_box_min_z, 1.0);
+        Eigen::Vector4f max_point(crop_box_max_x, crop_box_max_y, crop_box_max_z, 1.0);
+        cropBoxFilter.setMin(min_point);
+        cropBoxFilter.setMax(max_point);
+        cout << "CropBox filter enabled: [" << crop_box_min_x << ", " << crop_box_max_x << "] "
+             << "[" << crop_box_min_y << ", " << crop_box_max_y << "] "
+             << "[" << crop_box_min_z << ", " << crop_box_max_z << "]" << endl;
+    }
+    
     memset(point_selected_surf, true, sizeof(point_selected_surf));
     memset(res_last, -1000.0f, sizeof(res_last));
 
@@ -1027,7 +1079,11 @@ int main(int argc, char** argv)
         string all_points_dir(string(string(ROOT_DIR) + "PCD/") + file_name);
         pcl::PCDWriter pcd_writer;
         cout << "current scan saved to /PCD/" << file_name<<endl;
-        pcd_writer.writeBinary(all_points_dir, *pcl_wait_save);
+        
+        // Apply final crop box filter before saving final PCD
+        PointCloudXYZI::Ptr pcl_final_cropped(new PointCloudXYZI());
+        applyCropBoxFilter(pcl_wait_save, pcl_final_cropped);
+        pcd_writer.writeBinary(all_points_dir, *pcl_final_cropped);
     }
 
     fout_out.close();

@@ -12,6 +12,10 @@
 
   <arg name="sensor_model/min_range" default="0.5" />
   <arg name="sensor_model/max_range" default="10.0" />
+  
+  <arg name="crop_box" default="false" />
+
+  <arg name="foxglove" default="false" />
 
   <!-- 启动 livox_ros_driver2 -->
   <include file="$(find livox_ros_driver2)/launch_ROS1/msg_MID360.launch" />
@@ -20,7 +24,9 @@
   <include file="$(find livox_ros_driver2)/launch_ROS1/pointcloud_to_laserscan_node.launch" />
 
   <!-- 启动 fast_lio -->
-  <include file="$(find fast_lio)/launch/mapping_mid360.launch" />
+  <include file="$(find fast_lio)/launch/mapping_mid360.launch"/>
+  <rosparam file="$(find kuavo_mapping)/config/mid360_filter.yaml" command="load" />
+  <param name="crop_box/enable" value="$(arg crop_box)" />
 
 
   <!-- 启动 octomap_server 将 pointcloud convert to 2D map -->
@@ -32,5 +38,9 @@
     <arg name="sensor_model/min_range" value="$(arg sensor_model/min_range)" />
     <arg name="sensor_model/max_range" value="$(arg sensor_model/max_range)" />
   </include>
+
+  <group if="$(arg foxglove)">
+    <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
+  </group>
 
 </launch>
