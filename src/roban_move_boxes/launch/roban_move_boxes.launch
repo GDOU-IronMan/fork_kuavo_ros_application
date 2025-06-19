@@ -1,6 +1,6 @@
 <launch>
   <include file="$(find realsense2_camera)/launch/rs_camera.launch"/>
-  <node pkg="roban_move_boxes" type="find_the_box_by_hsv.py" name="roban_move_boxes" output="screen"/>
+  <node pkg="roban_move_boxes" type="find_box_by_yolo.py" name="roban_move_boxes" output="screen"/>
 
 <!--   <node pkg="teleop_twist_keyboard" type="teleop_twist_keyboard.py" name="teleop_twist_keyboard" output="screen" /> -->
 
