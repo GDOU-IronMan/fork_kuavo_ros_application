@@ -1,6 +1,6 @@
 <launch>
   <arg name="map" default="" />
-  <arg name="cropbox" default="true"/>
+  <arg name="crop_box" default="true"/>
   
   <param name="crop_box/enable" value="$(arg crop_box)" />
   <!-- 不保存 fast_lio 算法生成的 pointcloud -->

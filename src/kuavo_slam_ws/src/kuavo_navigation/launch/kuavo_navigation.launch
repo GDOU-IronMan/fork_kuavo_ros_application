@@ -6,7 +6,7 @@
   <arg name="map" default="" />
   <arg name="foxglove" default="true"/>
   <arg name="sim" default="true"/>
-  <arg name="cropbox" default="true"/>
+  <arg name="crop_box" default="true"/>
   
   <!-- 启动 move_base -->
   <node pkg="move_base" type="move_base" name="move_base" output="screen">
@@ -38,7 +38,7 @@
   <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" />
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
-    <arg name="cropbox" value="$(arg cropbox)" />
+    <arg name="crop_box" value="$(arg crop_box)" />
   </include>
   <group if="$(arg foxglove)">
     <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
