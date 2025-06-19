@@ -21,3 +21,5 @@ src/ros_plan/moveit_interface_plan/scripts/traj/*
 
 # Except for the base.json file
 !src/ros_plan/moveit_interface_plan/traj/base.json
+
+src/kuavo_slam_ws/LivoxViewer2
