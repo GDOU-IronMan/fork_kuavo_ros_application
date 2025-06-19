@@ -6,17 +6,24 @@
   <arg name="map" default="" />
   <arg name="foxglove" default="true"/>
   <arg name="sim" default="true"/>
+  <arg name="cropbox" default="true"/>
+  
   <!-- 启动 move_base -->
   <node pkg="move_base" type="move_base" name="move_base" output="screen">
     <param name="base_global_planner" value="global_planner/GlobalPlanner" />
     <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS" if="$(eval base_local_planner == 'dwa_local_planner')" />
-    <param name="base_local_planner" value="base_local_planner/TrajectoryPlannerROS" if="$(eval base_local_planner == 'base_local_planner')" />
-    <param name="base_local_planner" value="teb_local_planner/TebLocalPlannerROS" if="$(eval base_local_planner == 'teb_local_planner')" />
-    <param name="base_local_planner" value="eband_local_planner/EBandLocalPlannerROS" if="$(eval base_local_planner == 'eband_local_planner')" />
-    
+    <param name="base_local_planner" value="mpc_local_planner/MpcLocalPlannerROS" if="$(eval base_local_planner == 'mpc_local_planner')" />
+
     <param name="DWAPlannerROS/odom_topic" value="/odom" if="$(arg sim)" />
+    <param name="MpcLocalPlannerROS/odom_topic" value="/odom" if="$(arg sim)" />
     <param name="global_costmap/robot_base_frame" value="base_link" if="$(arg sim)" />
     <param name="local_costmap/robot_base_frame" value="base_link" if="$(arg sim)" />
+
+    <param name="DWAPlannerROS/odom_topic" value="/Odometry" unless="$(arg sim)" />
+    <param name="MpcLocalPlannerROS/odom_topic" value="/Odometry" unless="$(arg sim)" />
+    <param name="global_costmap/robot_base_frame" value="lio_base_link" unless="$(arg sim)" />
+    <param name="local_costmap/robot_base_frame" value="lio_base_link" unless="$(arg sim)" />
+
 
     <rosparam file="$(find kuavo_navigation)/config/global_planner_params.yaml" command="load" />
     <rosparam file="$(find kuavo_navigation)/config/$(arg base_local_planner)_params.yaml" command="load" />
@@ -31,6 +38,7 @@
   <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" />
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
+    <arg name="cropbox" value="$(arg cropbox)" />
   </include>
   <group if="$(arg foxglove)">
     <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
