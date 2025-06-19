@@ -36,7 +36,9 @@ echo ""
 
 # 检查 PCD 文件是否存在并复制
 if [ -f "$pcd_filepath" ]; then
-    cp "$pcd_filepath" ~/pcd/map_"$timestamp".pcd
+    cp "$pcd_filepath" ~/pcd/temp_map_"$timestamp".pcd
+    sleep 1
+    rosrun kuavo_mapping modify_pcd.py --pcd ~/pcd/temp_map_$timestamp.pcd --output_file ~/pcd/map_$timestamp.pcd
     echo "✅ PCD 文件已保存到 ~/pcd/map_$timestamp.pcd"
 else
     echo "❌ PCD 文件不存在: $pcd_filepath"
