@@ -5,6 +5,7 @@ from __future__ import print_function, division, absolute_import
 import copy
 import threading
 import time
+import math
 
 import open3d as o3d
 import rospy
@@ -152,6 +153,40 @@ def global_localization(pose_estimation):
     if fitness > LOCALIZATION_TH:
         # T_map_to_odom = np.matmul(transformation, pose_estimation)
         T_map_to_odom = transformation
+        
+        # 计算RPY角度
+        rotation_matrix = T_map_to_odom[:3, :3]
+        
+        # 从旋转矩阵提取RPY角度
+        if abs(rotation_matrix[2, 0]) != 1:
+            pitch = -math.asin(rotation_matrix[2, 0])
+            roll = math.atan2(rotation_matrix[2, 1], rotation_matrix[2, 2])
+            yaw = math.atan2(rotation_matrix[1, 0], rotation_matrix[0, 0])
+        else:
+            # 万向锁情况
+            yaw = math.atan2(-rotation_matrix[0, 1], rotation_matrix[1, 1])
+            roll = 0
+            pitch = -math.pi/2 if rotation_matrix[2, 0] == 1 else math.pi/2
+        
+        # 转换为度数
+        roll_deg = math.degrees(roll)
+        pitch_deg = math.degrees(pitch)
+        yaw_deg = math.degrees(yaw)
+        
+        print("=== T_map_to_odom 变换矩阵 ===")
+        print("旋转矩阵 (3x3):")
+        print(rotation_matrix)
+        print("RPY角度:")
+        print(f"  Roll (翻滚): {roll_deg:.2f}° ({roll:.4f} rad)")
+        print(f"  Pitch (俯仰): {pitch_deg:.2f}° ({pitch:.4f} rad)")
+        print(f"  Yaw (偏航): {yaw_deg:.2f}° ({yaw:.4f} rad)")
+        print("平移向量 (x, y, z):")
+        print(f"  x: {T_map_to_odom[0, 3]:.3f} 米")
+        print(f"  y: {T_map_to_odom[1, 3]:.3f} 米") 
+        print(f"  z: {T_map_to_odom[2, 3]:.3f} 米")
+        print("完整变换矩阵:")
+        print(T_map_to_odom)
+        print("================================")
         return True
     else:
         T_map_to_odom = np.eye(4)
@@ -207,7 +242,7 @@ def thread_localization():
     while not rospy.is_shutdown():
         # 每隔一段时间进行全局定位
         rospy.sleep(1/FREQ_LOCALIZATION)
-        global_localization(T_map_to_odom)
+        # global_localization(T_map_to_odom)
 
 
 if __name__ == '__main__':
