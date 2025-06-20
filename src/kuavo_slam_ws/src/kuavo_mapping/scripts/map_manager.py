@@ -127,11 +127,14 @@ class MapManager:
     def get_robot_pose(self):
         """获取机器人当前位置"""
         try:
+            # 从参数服务器获取机器人基座坐标系
+            robot_base_frame = rospy.get_param('/move_base/global_costmap/robot_base_frame', 'base_link')
+            
             # 等待最新的TF变换
-            self.tf_buffer.lookup_transform('map', 'base_link', rospy.Time(0), rospy.Duration(1.0))
+            self.tf_buffer.lookup_transform('map', robot_base_frame, rospy.Time(0), rospy.Duration(1.0))
             
             # 获取机器人位姿
-            transform = self.tf_buffer.lookup_transform('map', 'base_link', rospy.Time(0))
+            transform = self.tf_buffer.lookup_transform('map', robot_base_frame, rospy.Time(0))
             pose = Pose()
             pose.position = transform.transform.translation
             pose.position.z = 0.0  # 确保z坐标为0
