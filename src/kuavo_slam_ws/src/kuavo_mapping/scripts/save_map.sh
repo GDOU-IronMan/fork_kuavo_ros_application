@@ -25,7 +25,7 @@ echo "✅ 地图已保存到 ~/maps/map_$timestamp.pgm 和 .yaml"
 pcd_filepath=$(rospack find fast_lio)/PCD/scans.pcd
 
 # 等待 PCD 文件生成（最多等待30秒）
-echo "⏳ 等待 PCD 文件生成..."
+echo "⏳ 等待 PCD 文件生成...， 请 Control + C 结束 build_map.launch"
 timeout=30
 while [ ! -f "$pcd_filepath" ] && [ $timeout -gt 0 ]; do
     sleep 1
