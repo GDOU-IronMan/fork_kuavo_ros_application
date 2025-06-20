@@ -355,44 +355,6 @@ alias sros1='source ~/ros_catkin_ws/install_isolated/local_setup.bash'
 
     上位机VNC地址为: IP:5902
 
-## 使用雷达进行建图
+## SLAM 系统
 
-
-1. 前期准备
-
-配置好上位机的静态 ip 以及雷达的 ip ，参考文档[雷达配置](src/kuavo_slam_ws/LivoxViewer2/readme.md)
-
-2. 开始建图
-
-```bash
-export DISPLAY=:1.0 # 请根据 VNC 实际的 display 设置
-source devel/setup.bash
-roslaunch kuavo_mapping build_map.launch
-```
-
-3. 建图完成后，保存地图
-
-```bash
-$ rosrun kuavo_mapping save_map.sh        
-[ INFO] [1749537766.016532574]: Waiting for the map
-[ INFO] [1749537766.265368555]: Received a 172 X 371 map @ 0.050 m/pix
-[ INFO] [1749537766.265390464]: Writing map occupancy data to /root/maps/map_2025-06-10_06-42-45.pgm
-[ INFO] [1749537766.266293740]: Writing map occupancy data to /root/maps/map_2025-06-10_06-42-45.yaml
-[ INFO] [1749537766.266329242]: Done
-
-🔧 已修复 YAML 文件中的 'nan'：/root/maps/map_2025-06-10_06-42-45.yaml
-✅ 地图已保存到 ~/maps/map_2025-06-10_06-42-45.pgm 和 .yaml
-⏳ 等待 PCD 文件生成...
-...
-✅ PCD 文件已保存到 ~/pcd/map_2025-06-10_06-42-45.pcd
-```
-
-这个时候会把 3d 点云数据和 2d 地图数据保存，当出现 `⏳ 等待 PCD 文件生成...` 时，你需要将 `build_map.launch` 程序 Control + C 停止，程序停止后 pcd 文件才会生成
-
-4. 加载地图
-
-```bash
-roslaunch kuavo_mapping load_map.launch map_file:=map_2025-06-10_06-32-12.yaml pcd_file:=map_2025-06-10_06-32-12.pcd
-```
-
-`map_file` 和 `pcd_file` 需要根据实际保存的文件名进行修改。
+[SLAM 系统使用说明](src/kuavo_slam_ws/README.md)
