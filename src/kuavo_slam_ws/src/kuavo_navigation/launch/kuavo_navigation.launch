@@ -1,10 +1,8 @@
 <launch>
-  <!-- <rosparam file="$(find kuavo_navigation)/config/global_costmap_params.yaml" command="load" /> -->
-  <!-- <node pkg="global_planner" type="planner" respawn="false" name="global_planner" output="screen" /> -->
 
   <arg name="base_local_planner" default="dwa_local_planner" />
   <arg name="map" default="" />
-  <arg name="foxglove" default="true"/>
+  <arg name="foxglove" default="false"/>
   <arg name="sim" default="true"/>
   <arg name="crop_box" default="true"/>
   

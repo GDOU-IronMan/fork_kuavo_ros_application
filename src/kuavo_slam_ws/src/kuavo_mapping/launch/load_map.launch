@@ -2,7 +2,6 @@
   <arg name="map" default="" />
   <arg name="crop_box" default="true"/>
   
-  <param name="crop_box/enable" value="$(arg crop_box)" />
   <!-- 不保存 fast_lio 算法生成的 pointcloud -->
   <param name="/pcd_save/pcd_save_en" type="bool" value="false" />
 
@@ -16,6 +15,8 @@
   <include file="$(find fast_lio)/launch/mapping_mid360.launch">
     <arg name="rviz_config" value="$(find kuavo_mapping)/rviz/load_map.rviz" />
   </include>
+  <rosparam file="$(find kuavo_mapping)/config/mid360_filter.yaml" command="load" />
+  <param name="crop_box/enable" value="$(arg crop_box)" />
   
   <node pkg="kuavo_mapping" type="map_manager.py" name="map_manager" output="screen" args="--map $(arg map)" />
 </launch>
