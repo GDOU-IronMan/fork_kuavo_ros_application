@@ -17,10 +17,11 @@ from kuavo_mapping.srv import TaskPointOperation, TaskPointOperationResponse
 from kuavo_mapping.srv import NavigateToTaskPoint, NavigateToTaskPointResponse
 from kuavo_mapping.msg import TaskPoint as TaskPointMsg
 from visualization_msgs.msg import Marker, MarkerArray
-from geometry_msgs.msg import Pose, Point, Quaternion, PoseStamped
+from geometry_msgs.msg import Pose, Point, Quaternion, PoseStamped, PoseWithCovarianceStamped
 import tf2_ros
 import tf2_geometry_msgs
 import argparse
+import std_msgs.msg
 
 # 创建基类
 Base = declarative_base()
@@ -93,6 +94,13 @@ class MapManager:
         # TF监听器
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
+
+        # 订阅任务点定位话题，转发到initialpose
+        self.initialpose_with_taskpoint_sub = rospy.Subscriber('/initialpose_with_taskpoint', 
+                                                              std_msgs.msg.String, 
+                                                              self.handle_initialpose_with_taskpoint)
+        # 发布到initialpose话题
+        self.initialpose_pub = rospy.Publisher('/initialpose', PoseWithCovarianceStamped, queue_size=10)
 
         # 发布服务
         self.load_map_srv = rospy.Service('load_map', LoadMap, self.handle_load_map)
@@ -443,6 +451,36 @@ class MapManager:
         response.success = True
         response.message = f"Navigating to task point '{req.task_name}'"
         return response
+
+    def handle_initialpose_with_taskpoint(self, msg):
+        """处理来自/initialpose_with_taskpoint的话题，并将其转发到/initialpose"""
+        # 从消息中提取任务点名称
+        task_point_name = msg.data
+        
+        # 检查任务点是否存在
+        if task_point_name in self.task_points:
+            # 获取任务点的位姿
+            task_point = self.task_points[task_point_name]
+            
+            # 创建新的PoseWithCovarianceStamped消息
+            initialpose_msg = PoseWithCovarianceStamped()
+            initialpose_msg.header.frame_id = "map"
+            initialpose_msg.header.stamp = rospy.Time.now()
+            initialpose_msg.pose.pose = task_point.pose
+            
+            # 设置默认的协方差矩阵
+            initialpose_msg.pose.covariance = [0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.06853891909122467]
+            
+            # 转发到/initialpose话题
+            self.initialpose_pub.publish(initialpose_msg)
+            rospy.loginfo(f"Forwarded task point '{task_point_name}' pose to /initialpose")
+        else:
+            rospy.logwarn(f"Task point '{task_point_name}' not found in task points")
 
     def cleanup(self):
         """清理资源"""

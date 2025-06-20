@@ -139,6 +139,17 @@ roslaunch kuavo_navigation kuavo_navigation.launch map:=map_YYYY-MM-DD_HH-MM-SS
 2. 添加地图和点云显示
 3. 使用位姿估计工具设置初始位置
 
+**方法3：基于任务点的定位**
+使用 `/initialpose_with_taskpoint` 话题，通过任务点名称进行定位：
+- 系统会根据任务点名称查找对应的任务点位置
+- 自动将任务点位置转发到 `/initialpose` 话题进行全局定位
+- 适用于已知任务点位置的快速定位
+
+```bash
+# 通过任务点名称进行定位（只需要传任务点名称）
+rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
+```
+
 #### 导航控制方法
 
 1. **使用RViz发送导航目标**：
@@ -194,6 +205,14 @@ roslaunch kuavo_navigation kuavo_navigation.launch map:=map_YYYY-MM-DD_HH-MM-SS
 - **navigate_to_task_point** (`kuavo_mapping/NavigateToTaskPoint`)
   - 输入：`string task_name` - 任务点名称
   - 输出：`bool success` - 导航启动状态，`string message` - 状态信息
+
+**3. 话题订阅服务**
+- **/initialpose_with_taskpoint** (`std_msgs/String`)
+  - 功能：基于任务点的全局定位
+  - 接收任务点名称字符串
+  - 根据任务点名称查找对应的任务点位置
+  - 自动将任务点位置转发到 `/initialpose` 话题进行全局定位
+  - 适用于快速定位到已知任务点位置
 
 任务点会发布 `/task_points_markers` 话题，便于可视化。
 
