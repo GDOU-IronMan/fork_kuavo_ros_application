@@ -335,9 +335,9 @@ GloabalLocalization::GloabalLocalization(ros::NodeHandle &nh, ros::NodeHandle &n
     /// publish map, 用粗地图可视化，减少资源占用
     sensor_msgs::PointCloud2 pc2_map;
     open3d_conversions::open3dToRos(*pcd_map_coarse_, pc2_map);
-    pc2_map.header.frame_id = "map";
+    pc2_map.header.frame_id = "pcd_map";
     pc2_map.header.stamp = ros::Time::now();
-    // pub_map_.publish(pc2_map);
+    pub_map_.publish(pc2_map);
 
     pcd_map_fine_ = pcd_map_ori_->VoxelDownSample(voxelsize_fine_);
     pcd_map_fine_->EstimateNormals(open3d::geometry::KDTreeSearchParamHybrid(voxelsize_fine_ * 2, 30));
