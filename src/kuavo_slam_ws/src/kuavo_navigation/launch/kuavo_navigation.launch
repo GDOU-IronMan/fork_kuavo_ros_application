@@ -32,7 +32,10 @@
     <rosparam file="$(find kuavo_navigation)/config/local_costmap_params.yaml" command="load" />
   </node>
 
-  <node pkg="fast_lio" type="global_localization.py" name="global_localization" output="screen" />
+  <!-- <node pkg="fast_lio" type="global_localization.py" name="global_localization" output="screen" /> -->
+  <include file="$(find open3d_loc)/launch/open3d_loc.launch">
+    <arg name="path_map" value="$(env HOME)/pcd/$(arg path_map).pcd" />
+  </include>
   <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" />
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
