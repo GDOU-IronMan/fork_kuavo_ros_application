@@ -251,7 +251,7 @@ GloabalLocalization::GloabalLocalization(ros::NodeHandle &nh, ros::NodeHandle &n
     pub_odom2map_ = nh.advertise<nav_msgs::Odometry>("/odom2map", 100000);
     pub_odom2map_kalman_ = nh.advertise<nav_msgs::Odometry>("/odom2map_kalman", 100000);
 
-    pub_map_ = nh.advertise<sensor_msgs::PointCloud2>("/map", 1, true);
+    // pub_map_ = nh.advertise<sensor_msgs::PointCloud2>("/map", 1, true);
     pub_submap_ = nh.advertise<sensor_msgs::PointCloud2>("/submap", 1, true);
     pub_scan2map_ = nh.advertise<sensor_msgs::PointCloud2>("/scan2map", 1, true);
     pub_scan_ = nh.advertise<sensor_msgs::PointCloud2>("/scan", 1, true);
@@ -337,7 +337,7 @@ GloabalLocalization::GloabalLocalization(ros::NodeHandle &nh, ros::NodeHandle &n
     open3d_conversions::open3dToRos(*pcd_map_coarse_, pc2_map);
     pc2_map.header.frame_id = "pcd_map";
     pc2_map.header.stamp = ros::Time::now();
-    pub_map_.publish(pc2_map);
+    // pub_map_.publish(pc2_map);
 
     pcd_map_fine_ = pcd_map_ori_->VoxelDownSample(voxelsize_fine_);
     pcd_map_fine_->EstimateNormals(open3d::geometry::KDTreeSearchParamHybrid(voxelsize_fine_ * 2, 30));
