@@ -22,6 +22,7 @@ initialized = False
 T_map_to_odom = np.eye(4)
 cur_odom = None
 cur_scan = None
+print_initial_pose = False
 
 
 def pose_to_mat(pose_msg):
@@ -173,20 +174,23 @@ def global_localization(pose_estimation):
         pitch_deg = math.degrees(pitch)
         yaw_deg = math.degrees(yaw)
         
-        print("=== T_map_to_odom 变换矩阵 ===")
-        print("旋转矩阵 (3x3):")
-        print(rotation_matrix)
-        print("RPY角度:")
-        print(f"  Roll (翻滚): {roll_deg:.2f}° ({roll:.4f} rad)")
-        print(f"  Pitch (俯仰): {pitch_deg:.2f}° ({pitch:.4f} rad)")
-        print(f"  Yaw (偏航): {yaw_deg:.2f}° ({yaw:.4f} rad)")
-        print("平移向量 (x, y, z):")
-        print(f"  x: {T_map_to_odom[0, 3]:.3f} 米")
-        print(f"  y: {T_map_to_odom[1, 3]:.3f} 米") 
-        print(f"  z: {T_map_to_odom[2, 3]:.3f} 米")
-        print("完整变换矩阵:")
-        print(T_map_to_odom)
-        print("================================")
+        global print_initial_pose
+        if print_initial_pose is False:
+            print("=== T_map_to_odom 变换矩阵 ===")
+            print("旋转矩阵 (3x3):")
+            print(rotation_matrix)
+            print("RPY角度:")
+            print(f"  Roll (翻滚): {roll_deg:.2f}° ({roll:.4f} rad)")
+            print(f"  Pitch (俯仰): {pitch_deg:.2f}° ({pitch:.4f} rad)")
+            print(f"  Yaw (偏航): {yaw_deg:.2f}° ({yaw:.4f} rad)")
+            print("平移向量 (x, y, z):")
+            print(f"  x: {T_map_to_odom[0, 3]:.3f} 米")
+            print(f"  y: {T_map_to_odom[1, 3]:.3f} 米") 
+            print(f"  z: {T_map_to_odom[2, 3]:.3f} 米")
+            print("完整变换矩阵:")
+            print(T_map_to_odom)
+            print("================================")
+            print_initial_pose = True
         return True
     else:
         T_map_to_odom = np.eye(4)
