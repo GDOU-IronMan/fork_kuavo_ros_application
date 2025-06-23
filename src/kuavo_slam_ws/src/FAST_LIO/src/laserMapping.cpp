@@ -565,12 +565,8 @@ void publish_frame_body(const ros::Publisher & pubLaserCloudFull_body)
                             &laserCloudIMUBody->points[i]);
     }
 
-    // Apply crop box filter (Note: this is in IMU body frame, may need coordinate transformation)
-    PointCloudXYZI::Ptr laserCloudIMUBodyCropped(new PointCloudXYZI());
-    applyCropBoxFilter(laserCloudIMUBody, laserCloudIMUBodyCropped);
-
     sensor_msgs::PointCloud2 laserCloudmsg;
-    pcl::toROSMsg(*laserCloudIMUBodyCropped, laserCloudmsg);
+    pcl::toROSMsg(*laserCloudIMUBody, laserCloudmsg);
     laserCloudmsg.header.stamp = ros::Time().fromSec(lidar_end_time);
     laserCloudmsg.header.frame_id = "livox_frame";
     pubLaserCloudFull_body.publish(laserCloudmsg);
