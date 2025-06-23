@@ -85,6 +85,9 @@ public:
 
     void Localization();
 
+    /// @brief TF发布线程函数
+    void TfPublishThread();
+
     /// @brief 欧拉角转mat3x3
     /// @param euler
     /// @return
@@ -159,8 +162,10 @@ private:
     double threshold_fitness_init_;
 
     std::thread thread_loc_;
+    std::thread thread_tf_publish_;  // 新增TF发布线程
     std::mutex lock_scan_;
     std::mutex lock_exit_;
+    std::mutex lock_tf_data_;  // 新增TF数据锁
     bool flag_exit_;
 
     ros::Publisher pub_livoxframe2map_;
@@ -189,6 +194,9 @@ private:
 
     /// @brief 定位频率(定位间隔时间，多少秒1次)
     double loc_frequence_;
+
+    /// @brief TF发布频率
+    double tf_publish_rate_;
 
     /// @brief source点云最大点数量
     int maxpoints_source_ = 50000;
@@ -226,6 +234,14 @@ private:
     // Eigen::Vector3d cur_loc_;
     /// @brief 更新地图子图的距离,超过则更新地图子图
     double dis_updatemap_;
+
+    // 新增TF数据存储
+    nav_msgs::Odometry latest_odom2map_;
+    nav_msgs::Odometry latest_motionlink2map_;
+    nav_msgs::Odometry latest_livoxframe2map_;
+    nav_msgs::Odometry latest_livoxframe2map_kalman_;
+    ros::Time latest_tf_timestamp_;
+    bool tf_data_updated_ = false;
 };
 
 GloabalLocalization::GloabalLocalization(ros::NodeHandle &nh, ros::NodeHandle &nh_private) : nh_(nh),
@@ -261,6 +277,10 @@ GloabalLocalization::GloabalLocalization(ros::NodeHandle &nh, ros::NodeHandle &n
 
     loc_frequence_ = 2.0; //
     loc_fitness_ = 0.0;
+    
+    // 新增TF发布频率参数
+    nh_private_.param<double>("tf_publish_rate", tf_publish_rate_, 100.0); // 默认100Hz
+    
     // 注册回调函数
     sub_livoxframe2odom_ = nh_.subscribe("/Odometry", 50, &GloabalLocalization::CallbackBaselink2Odom, this);
     sub_scan_cur_ = nh_.subscribe("/cloud_registered", 50, &GloabalLocalization::CallbackScan, this);
@@ -434,20 +454,6 @@ void GloabalLocalization::CallbackBaselink2Odom(
     odom2map.header.stamp = livoxframe2odom->header.stamp;
     pub_odom2map_.publish(odom2map);
 
-    /// 发布tf关系
-    static tf::TransformBroadcaster br_odom2map;
-    tf::Transform transform_odom2map;
-    tf::Quaternion q_odom2map;
-    transform_odom2map.setOrigin(tf::Vector3(odom2map.pose.pose.position.x,
-                                             odom2map.pose.pose.position.y,
-                                             odom2map.pose.pose.position.z));
-    q_odom2map.setW(odom2map.pose.pose.orientation.w);
-    q_odom2map.setX(odom2map.pose.pose.orientation.x);
-    q_odom2map.setY(odom2map.pose.pose.orientation.y);
-    q_odom2map.setZ(odom2map.pose.pose.orientation.z);
-    transform_odom2map.setRotation(q_odom2map);
-    br_odom2map.sendTransform(tf::StampedTransform(transform_odom2map, livoxframe2odom->header.stamp, "map", "odom")); /// odom就是camera_init
-
     /// 卡尔曼滤波
     if (loc_initialized_)
     {
@@ -496,19 +502,15 @@ void GloabalLocalization::CallbackBaselink2Odom(
         motionlink2map.header.stamp = livoxframe2odom->header.stamp;
         pub_motionlink2map_.publish(motionlink2map);
 
-        /// 发布tf关系
-        static tf::TransformBroadcaster br;
-        tf::Transform transform;
-        tf::Quaternion q;
-        transform.setOrigin(tf::Vector3(motionlink2map.pose.pose.position.x,
-                                        motionlink2map.pose.pose.position.y,
-                                        motionlink2map.pose.pose.position.z));
-        q.setW(motionlink2map.pose.pose.orientation.w);
-        q.setX(motionlink2map.pose.pose.orientation.x);
-        q.setY(motionlink2map.pose.pose.orientation.y);
-        q.setZ(motionlink2map.pose.pose.orientation.z);
-        transform.setRotation(q);
-        br.sendTransform(tf::StampedTransform(transform, livoxframe2odom->header.stamp, "map", "motion_link"));
+        // 更新TF数据，供独立线程发布
+        lock_tf_data_.lock();
+        latest_odom2map_ = odom2map;
+        latest_motionlink2map_ = motionlink2map;
+        latest_livoxframe2map_ = livoxframe2map;
+        latest_livoxframe2map_kalman_ = livoxframe2map_kalman;
+        latest_tf_timestamp_ = livoxframe2odom->header.stamp;
+        tf_data_updated_ = true;
+        lock_tf_data_.unlock();
 
         localization_3d_confidence_.data = loc_fitness_;
         pub_localization_3d_confidence_.publish(localization_3d_confidence_);
@@ -860,9 +862,65 @@ void GloabalLocalization::Localization()
     }
 }
 
+void GloabalLocalization::TfPublishThread()
+{
+    ros::Rate rate(tf_publish_rate_);
+    static tf::TransformBroadcaster br_odom2map;
+    static tf::TransformBroadcaster br_motionlink2map;
+    
+    ROS_INFO("TF publish thread started at %f Hz", tf_publish_rate_);
+    
+    while (ros::ok())
+    {
+        lock_exit_.lock();
+        if (flag_exit_)
+        {
+            lock_exit_.unlock();
+            break;
+        }
+        lock_exit_.unlock();
+        
+        lock_tf_data_.lock();
+        if (tf_data_updated_ && loc_initialized_)
+        {
+            // 发布odom2map TF
+            tf::Transform transform_odom2map;
+            tf::Quaternion q_odom2map;
+            transform_odom2map.setOrigin(tf::Vector3(latest_odom2map_.pose.pose.position.x,
+                                                     latest_odom2map_.pose.pose.position.y,
+                                                     latest_odom2map_.pose.pose.position.z));
+            q_odom2map.setW(latest_odom2map_.pose.pose.orientation.w);
+            q_odom2map.setX(latest_odom2map_.pose.pose.orientation.x);
+            q_odom2map.setY(latest_odom2map_.pose.pose.orientation.y);
+            q_odom2map.setZ(latest_odom2map_.pose.pose.orientation.z);
+            transform_odom2map.setRotation(q_odom2map);
+            br_odom2map.sendTransform(tf::StampedTransform(transform_odom2map, latest_tf_timestamp_, "map", "odom"));
+            
+            // 发布motion_link2map TF
+            tf::Transform transform_motionlink2map;
+            tf::Quaternion q_motionlink2map;
+            transform_motionlink2map.setOrigin(tf::Vector3(latest_motionlink2map_.pose.pose.position.x,
+                                                           latest_motionlink2map_.pose.pose.position.y,
+                                                           latest_motionlink2map_.pose.pose.position.z));
+            q_motionlink2map.setW(latest_motionlink2map_.pose.pose.orientation.w);
+            q_motionlink2map.setX(latest_motionlink2map_.pose.pose.orientation.x);
+            q_motionlink2map.setY(latest_motionlink2map_.pose.pose.orientation.y);
+            q_motionlink2map.setZ(latest_motionlink2map_.pose.pose.orientation.z);
+            transform_motionlink2map.setRotation(q_motionlink2map);
+            br_motionlink2map.sendTransform(tf::StampedTransform(transform_motionlink2map, latest_tf_timestamp_, "map", "motion_link"));
+        }
+        lock_tf_data_.unlock();
+        
+        rate.sleep();
+    }
+    
+    ROS_INFO("TF publish thread stopped");
+}
+
 void GloabalLocalization::StartLoc()
 {
     thread_loc_ = std::thread(&GloabalLocalization::Localization, this);
+    thread_tf_publish_ = std::thread(&GloabalLocalization::TfPublishThread, this);
 }
 
 void GloabalLocalization::CallbackInitialPose(const geometry_msgs::PoseWithCovarianceStamped::ConstPtr &initialpose)
