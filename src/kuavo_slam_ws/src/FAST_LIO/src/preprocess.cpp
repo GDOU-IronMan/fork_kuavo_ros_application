@@ -8,7 +8,7 @@ Preprocess::Preprocess()
 {
   inf_bound = 10;
   N_SCANS   = 6;
-  SCAN_RATE = 10;
+  SCAN_RATE = 20;
   group_size = 8;
   disA = 0.01;
   disA = 0.1; // B?
