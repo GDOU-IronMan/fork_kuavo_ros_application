@@ -32,7 +32,8 @@
     <param name="send_buffer_limit"                 type="int"        value="$(arg send_buffer_limit)" />
     <param name="service_type_retrieval_timeout_ms" type="int"        value="$(arg service_type_retrieval_timeout_ms)" />
 
-    <rosparam param="topic_whitelist"         subst_value="True">$(arg topic_whitelist)</rosparam>
+    <!-- <rosparam param="topic_whitelist"         subst_value="True">$(arg topic_whitelist)</rosparam> -->
+    <rosparam file="$(find ros-foxglove-bridge)/ros1_foxglove_bridge/config/topic_whilelist.yaml" command="load" />
     <rosparam param="param_whitelist"         subst_value="True">$(arg param_whitelist)</rosparam>
     <rosparam param="service_whitelist"       subst_value="True">$(arg service_whitelist)</rosparam>
     <rosparam param="client_topic_whitelist"  subst_value="True">$(arg client_topic_whitelist)</rosparam>
