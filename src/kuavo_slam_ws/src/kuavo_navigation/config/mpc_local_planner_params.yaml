@@ -6,10 +6,10 @@ MpcLocalPlannerROS:
   robot:
     type: "unicycle"
     unicycle:
-      max_vel_x: 0.5
+      max_vel_x: 0.4
       max_vel_x_backwards: 0.2
-      max_vel_theta: 0.6
-      min_vel_theta: -0.6
+      max_vel_theta: 0.4
+      min_vel_theta: -0.4
       acc_lim_x: 0.2 # deactive bounds with zero
       dec_lim_x: 0.2 # deactive bounds with zero
       acc_lim_theta: 0.5
