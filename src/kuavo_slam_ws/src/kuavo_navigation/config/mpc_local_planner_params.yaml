@@ -6,13 +6,13 @@ MpcLocalPlannerROS:
   robot:
     type: "unicycle"
     unicycle:
-      max_vel_x: 0.3
+      max_vel_x: 0.4
       max_vel_x_backwards: 0.2
-      max_vel_theta: 0.2
-      min_vel_theta: -0.2
-      acc_lim_x: 0.1 # deactive bounds with zero
-      dec_lim_x: 0.1 # deactive bounds with zero
-      acc_lim_theta: 0.1
+      max_vel_theta: 0.4
+      min_vel_theta: -0.4
+      acc_lim_x: 0.2 # deactive bounds with zero
+      dec_lim_x: 0.2 # deactive bounds with zero
+      acc_lim_theta: 0.5
 
   ## Footprint model for collision avoidance
   footprint_model:
