@@ -91,6 +91,7 @@ double gyr_cov = 0.1, acc_cov = 0.1, b_gyr_cov = 0.0001, b_acc_cov = 0.0001;
 double filter_size_corner_min = 0, filter_size_surf_min = 0, filter_size_map_min = 0, fov_deg = 0;
 double cube_len = 0, HALF_FOV_COS = 0, FOV_DEG = 0, total_distance = 0, lidar_end_time = 0, first_lidar_time = 0.0;
 bool crop_box_enable = false;
+bool crop_box_negative = false;
 double crop_box_min_x = -50.0, crop_box_max_x = 50.0;
 double crop_box_min_y = -50.0, crop_box_max_y = 50.0;
 double crop_box_min_z = -10.0, crop_box_max_z = 10.0;
@@ -823,6 +824,7 @@ int main(int argc, char** argv)
     nh.param<bool>("pcd_save/pcd_save_en", pcd_save_en, false);
     nh.param<int>("pcd_save/interval", pcd_save_interval, -1);
     nh.param<bool>("crop_box/enable", crop_box_enable, false);
+    nh.param<bool>("crop_box/negative", crop_box_negative, false);
     nh.param<double>("crop_box/min_x", crop_box_min_x, -50.0);
     nh.param<double>("crop_box/max_x", crop_box_max_x, 50.0);
     nh.param<double>("crop_box/min_y", crop_box_min_y, -50.0);
@@ -859,9 +861,11 @@ int main(int argc, char** argv)
         Eigen::Vector4f max_point(crop_box_max_x, crop_box_max_y, crop_box_max_z, 1.0);
         cropBoxFilter.setMin(min_point);
         cropBoxFilter.setMax(max_point);
+        cropBoxFilter.setNegative(crop_box_negative);
         cout << "CropBox filter enabled: [" << crop_box_min_x << ", " << crop_box_max_x << "] "
              << "[" << crop_box_min_y << ", " << crop_box_max_y << "] "
-             << "[" << crop_box_min_z << ", " << crop_box_max_z << "]" << endl;
+             << "[" << crop_box_min_z << ", " << crop_box_max_z << "] "
+             << "negative: " << (crop_box_negative ? "true" : "false") << endl;
     }
     
     memset(point_selected_surf, true, sizeof(point_selected_surf));
