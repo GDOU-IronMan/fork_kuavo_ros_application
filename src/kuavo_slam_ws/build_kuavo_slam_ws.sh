@@ -62,3 +62,8 @@ cd $kuavo_ros_application_dir
 sudo apt-get install -y python3-pip
 pip3 install open3d==0.13.0
 catkin build navigation kuavo_navigation mpc_local_planner
+
+cd $kuavo_ros_application_dir/src/kuavo_slam_ws
+tar -xvf open3d-devel-linux-x86_64-cxx11-abi-0.19.0.tar.xz
+mv open3d-devel-linux-x86_64-cxx11-abi-0.19.0 /opt/open3d
+catkin build open3d_loc
