@@ -2,7 +2,7 @@ import cv2
 from ultralytics import YOLO
 from pathlib import Path
 import datetime
-import numpy as np
+import argparse
 
 
 def run_yolo_auto_annotation(model_name="yolov8n.pt", base_dir="yolo", camera_index=0):
@@ -107,9 +107,15 @@ def save_annotation(frame, results, images_dir, labels_dir):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="运行YOLOv8自动标注程序")
+    parser.add_argument('--model_name', type=str, default="yolov8n.pt", help='YOLO模型文件名 (默认: yolov8n.pt)')
+    parser.add_argument('--base_dir', type=str, default="yolo", help='数据保存的基础目录 (默认: yolo)')
+    parser.add_argument('--camera_index', type=int, default=0, help='摄像头索引 (默认: 0)')
+
+    args = parser.parse_args()
 
     run_yolo_auto_annotation(
-        model_name="yolov8n.pt",  # 可选: yolov8s.pt, yolov8m.pt 等
-        base_dir="yolo",  # 数据保存的基础目录
-        camera_index=4  # 摄像头索引 (0 通常是默认摄像头)
+        model_name=args.model_name,
+        base_dir=args.base_dir,
+        camera_index=args.camera_index
     )

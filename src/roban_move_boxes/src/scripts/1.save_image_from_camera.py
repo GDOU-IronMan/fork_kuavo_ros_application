@@ -1,12 +1,13 @@
 import time
-
 import cv2
 import os
+import argparse
 
-def save_images_from_camera(output_folder):
+def save_images_from_camera(capture_index, output_folder):
     """
     从摄像头捕获数据，按下空格键时保存当前帧为图像。
 
+    :param capture_index: 摄像头索引
     :param output_folder: 保存图像的文件夹路径
     """
     # 检查输出文件夹是否存在，不存在则创建
@@ -17,8 +18,8 @@ def save_images_from_camera(output_folder):
     else:
         print(f"输出目录 {output_folder} 已存在。")
 
-    # 打开默认摄像头
-    cap = cv2.VideoCapture(4)
+    # 打开指定摄像头
+    cap = cv2.VideoCapture(capture_index)
 
     if not cap.isOpened():
         print("无法打开摄像头")
@@ -41,7 +42,6 @@ def save_images_from_camera(output_folder):
 
         # 按下空格键保存当前帧
         if key == 32:  # 32 是空格键的 ASCII 码
-            # 使用时间
             timestamp = int(time.time())
             image_path = os.path.join(output_folder, f"frame_{timestamp}_{save_count:04d}.jpg")
             cv2.imwrite(image_path, frame)
@@ -57,5 +57,13 @@ def save_images_from_camera(output_folder):
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    output_folder = "~/Desktop/yolo/yolo_images/"  # 替换为你想保存图像的文件夹路径
-    save_images_from_camera(output_folder)
+    parser = argparse.ArgumentParser(description="从摄像头捕获图像并保存")
+    parser.add_argument('--capture_index', type=int, default=0, help='摄像头索引 (默认: 0)')
+    parser.add_argument('--output_folder', type=str, required=True, help='保存图像的文件夹路径')
+
+    args = parser.parse_args()
+
+    save_images_from_camera(
+        capture_index=args.capture_index,
+        output_folder=args.output_folder
+    )

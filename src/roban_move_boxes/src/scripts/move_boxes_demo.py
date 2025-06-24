@@ -12,6 +12,7 @@ from cv_bridge import CvBridge, CvBridgeError
 import numpy as np
 from ultralytics import YOLO
 
+
 class MoveBoxes:
     def __init__(self):
         rospy.init_node('move_boxes', anonymous=True)
@@ -19,16 +20,23 @@ class MoveBoxes:
         # 创建一个 CvBridge 对象用于 ROS 图像与 OpenCV 图像之间的转换
         self.bridge = CvBridge()
 
+        # 创建 Twist 消息对象
+        self.twist = Twist()
+
         # 图像订阅者，订阅原始图像话题
         self.image_sub = rospy.Subscriber("/camera/color/image_raw", Image, self.image_callback)
 
-        # # 图像发布者，发布处理后的图像
-        # self.image_pub = rospy.Publisher("/camera/color/image_processed", Image, queue_size=10)
+        # 图像发布者，发布处理后的图像
+        self.image_pub = rospy.Publisher("/camera/color/image_processed", Image, queue_size=10)
+
+        # 创建 cmd_vel 话题发布者
+        self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
 
         # 获取当前 ros 包的路径
         self.package_path = rospkg.RosPack().get_path('roban_move_boxes')
         model_path = os.path.join(self.package_path, 'model/best.pt')
         self.model = YOLO(model_path)
+
 
     def image_callback(self, data):
 
@@ -39,7 +47,7 @@ class MoveBoxes:
             frame = cv_image
 
             # 运行模型
-            results = self.model(frame, conf=0.90, classes=[0], verbose=False)
+            results = self.model.predict(frame, conf=0.90, classes=[0], verbose=False)
 
             # 创建一个空列表，用于存储多个盒子的位置和大小
             offset_x_list = []
@@ -82,18 +90,83 @@ class MoveBoxes:
             cv2.line(frame, (center_x, 0), (center_x, frame.shape[0]), (0, 0, 255), 2)
             cv2.line(frame, (0, center_y), (frame.shape[1], center_y), (0, 0, 255), 2)
 
-            # # 显示原始图像处理结果
-            # cv2.imshow('result', frame)
-            # cv2.waitKey(1)  # 等待 1ms 来刷新窗口
+            # 显示原始图像处理结果
+            cv2.imshow('result', frame)
+            cv2.waitKey(1)  # 等待 1ms 来刷新窗口
+
+            # 控制机器人运动，检测到多个箱子先搬左边的那个
+            if offset_x_list == []:
+                offset_x_list.append(0)
+                offset_y_list.append(0)
+                area_ratio_list.append(0)
+            else:
+
+                # offset_x_list按 x 的升序排序， offset_y_list 和 area_ratio_list按照 offset_x_list变换的顺序进行排序
+                offset_x_list, offset_y_list, area_ratio_list = zip(*sorted(zip(offset_x_list, offset_y_list, area_ratio_list)))
+                pass
+
+
+            # 获取最左边箱子的位置和大小
+            offset_x = offset_x_list[0]
+            offset_y = offset_y_list[0]
+            area_ratio = area_ratio_list[0]
+
+
+            if offset_x > 100:
+                # rospy.loginfo("Turn right")
+                self.twist.linear.x = 0.0
+                self.twist.angular.z = -0.1
+                self.cmd_vel_pub.publish(self.twist)
+
+            elif offset_x < -100:
+                # rospy.loginfo("Turn left")
+                self.twist.linear.x = 0.0
+                self.twist.angular.z = 0.1
+                self.cmd_vel_pub.publish(self.twist)
+
+            else:
+                if offset_y > 50:
+                    # rospy.loginfo("Move backward")
+                    self.twist.linear.x = -0.4
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                elif offset_y < -50:
+                    # rospy.loginfo("Move forward")
+                    self.twist.linear.x = 0.4
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                else:
+                    # 停止机器人运动
+                    # rospy.loginfo("Stop")
+                    self.twist.linear.x = 0.0
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                    if area_ratio > 0:
+                        # 开始进行抓取动作
+
+                        rospy.loginfo("Start grab")
+
+                        # TODO 发布抓取动作
+
+
+
+                        pass
+
+                    else:
+                        # 面积比小于阈值，再前进一点
+                        self.twist.linear.x = 0.1
 
         except CvBridgeError as e:
             rospy.logerr(e)
             return
 
         try:
-            # # 将处理后的 OpenCV 图像转回 ROS Image 消息并发布
-            # ros_msg = self.bridge.cv2_to_imgmsg(frame, "bgr8")
-            # self.image_pub.publish(ros_msg)
+            # 将处理后的 OpenCV 图像转回 ROS Image 消息并发布
+            ros_msg = self.bridge.cv2_to_imgmsg(frame, "bgr8")
+            self.image_pub.publish(ros_msg)
             pass
         except CvBridgeError as e:
             rospy.logerr(e)
@@ -102,7 +175,7 @@ class MoveBoxes:
 
     def run(self):
         rospy.spin()
-        # cv2.destroyAllWindows()
+        cv2.destroyAllWindows()
 
 
 

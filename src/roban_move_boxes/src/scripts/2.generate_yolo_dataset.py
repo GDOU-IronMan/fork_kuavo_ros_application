@@ -2,6 +2,7 @@ import os
 import random
 import shutil
 import yaml
+import argparse
 
 def split_dataset(img_dir, label_dir, output_dir, split_ratio=0.8, shuffle=True):
     """
@@ -82,13 +83,24 @@ def split_dataset(img_dir, label_dir, output_dir, split_ratio=0.8, shuffle=True)
 
 
 if __name__ == "__main__":
-    # 图片所在目录
-    image_directory = '~/Desktop/yolo/yolo_images'
-    # 标注文件所在目录
-    label_directory = '~/Desktop/yolo/yolo_labels'
-    # 输出目录
-    output_directory = '~/Desktop/yolo/yolo_dataset'
-    # 训练集比例
-    split_ratio = 0.7
+    parser = argparse.ArgumentParser(description="划分YOLO数据集并生成YAML配置文件")
+    parser.add_argument('--img_dir', type=str, required=True,
+                        help='图片所在目录路径 (例如: ~/Desktop/yolo/images)')
+    parser.add_argument('--label_dir', type=str, required=True,
+                        help='标注文件所在目录路径 (例如: ~/Desktop/yolo/labels)')
+    parser.add_argument('--output_dir', type=str, required=True,
+                        help='输出目录路径 (例如: ~/Desktop/yolo/dataset)')
+    parser.add_argument('--split_ratio', type=float, default=0.8,
+                        help='训练集所占比例 (默认: 0.8)')
+    parser.add_argument('--shuffle', action='store_true',
+                        help='是否打乱数据集文件列表 (默认: 不打乱)')
 
-    split_dataset(image_directory, label_directory, output_directory, split_ratio)
+    args = parser.parse_args()
+
+    split_dataset(
+        img_dir=args.img_dir,
+        label_dir=args.label_dir,
+        output_dir=args.output_dir,
+        split_ratio=args.split_ratio,
+        shuffle=args.shuffle
+    )
