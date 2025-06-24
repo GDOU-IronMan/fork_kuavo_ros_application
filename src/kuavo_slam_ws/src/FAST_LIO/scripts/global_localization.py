@@ -246,7 +246,7 @@ def cb_save_cur_scan(pc_msg):
     cur_scan.points = o3d.utility.Vector3dVector(pc[:, :3])
 
 
-def thread_localization(keep_localization):
+def thread_localization():
     global T_map_to_odom
     while not rospy.is_shutdown():
         # 每隔一段时间进行全局定位
