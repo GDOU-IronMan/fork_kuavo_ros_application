@@ -246,7 +246,7 @@ def thread_localization():
     while not rospy.is_shutdown():
         # 每隔一段时间进行全局定位
         rospy.sleep(1/FREQ_LOCALIZATION)
-        # global_localization(T_map_to_odom)
+        global_localization(T_map_to_odom)
 
 
 if __name__ == '__main__':
