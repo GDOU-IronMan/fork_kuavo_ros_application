@@ -16,6 +16,7 @@ except ImportError:
     import pyaudio
 from std_msgs.msg import Int16MultiArray
 from std_msgs.msg import Bool
+from std_srvs.srv import Trigger, TriggerResponse
 import subprocess
 import time
 import signal
@@ -61,6 +62,7 @@ class AudioStreamPlayerNode:
         rospy.init_node('audio_stream_player_node')
         self.audio_subscriber = rospy.Subscriber('audio_data', Int16MultiArray, self.audio_callback, queue_size=self.SUBSCRIBER_QUEUE_SIZE)
         self.stop_music_subscriber = rospy.Subscriber('stop_music', Bool, self.stop_music_callback, queue_size=self.SUBSCRIBER_QUEUE_SIZE)
+        self.buffer_status_service = rospy.Service('get_buffer_status', Trigger, self.get_buffer_status_callback)
         rospy.loginfo("已创建 audio_data 话题的订阅者（流式播放节点）")
 
         # 初始化 PyAudio 播放
@@ -91,19 +93,6 @@ class AudioStreamPlayerNode:
         self.play_thread.daemon = True
         self.play_thread.start()
 
-        # 向/tmp/audio/文件中创建一个文件，其他节点用来判断是否启动成功
-        current_time = time.time()
-        # 确保文件夹路径存在，并删除文件夹内的所有文件
-        if not os.path.exists('/tmp/audio'):
-            os.makedirs('/tmp/audio')
-        else:
-            # 删除文件夹内的所有文件
-            for file in os.listdir('/tmp/audio'):
-                os.remove(os.path.join('/tmp/audio', file))
-        #创建文件
-        with open('/tmp/audio/audio_stream_player.txt', 'w') as f:
-            f.write(str(current_time))
-        rospy.loginfo(f"已向/tmp/audio/文件中写入一个以当前时间戳命名的文件，文件内容为当前时间戳: {current_time}")
 
     def check_sound_card(self):
         """
@@ -216,6 +205,12 @@ class AudioStreamPlayerNode:
             except Exception as e:
                 rospy.logerr(f"停止音频播放时出错: {e}")
                 return False
+
+    def get_buffer_status_callback(self, request):
+        response = TriggerResponse()
+        response.success = True
+        response.message = f"{self.buffer_queue.qsize()}"
+        return response
 
     def shutdown(self):
         """关闭节点时的清理工作"""

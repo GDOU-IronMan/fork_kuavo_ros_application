@@ -35,15 +35,17 @@ class MusicPlayerNode:
         while not self.check_sound_card():
             print("未检测到播音设备，等待设备连接...")
             rospy.sleep(10000)
-        # 循环判断/tmp/audio/文件中是否存在文件，如果存在，则认为音流播放成功
-        while not os.path.exists('/tmp/audio/audio_stream_player.txt'):
-            # rospy.loginfo("未检测到音流播放成功，等待音流播放成功...")
-            print("未检测到音流播放成功，等待音流播放成功...")  
-            rospy.sleep(1)
-        # 删除/tmp/audio/文件中文件
-        os.remove('/tmp/audio/audio_stream_player.txt')
-        rospy.loginfo("音流播放成功")
         
+        # 检测get_buffer_status服务是否启动
+        while True:
+            try:
+                rospy.wait_for_service('/get_buffer_status', timeout=5)
+                rospy.loginfo("get_buffer_status服务已启动")
+                break
+            except rospy.ROSException:
+                print("未检测到get_buffer_status服务，等待服务启动...")
+                rospy.sleep(1)
+
         rospy.init_node('music_player_node')
         
         # 获取音乐目录路径
