@@ -1,7 +1,7 @@
 <!-- ar_track.launch -->
 <launch>
     <!-- 设置音频文件路径参数 -->
-    <param name="audio_path" value="/home/lab/.config/lejuconfig/music" type="string"/>
+
     <param name="music_path" value="/home/lab/.config/lejuconfig/music" />
 
     <!-- 先启动流式播放节点 -->
