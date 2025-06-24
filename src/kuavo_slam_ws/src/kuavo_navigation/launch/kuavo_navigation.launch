@@ -3,7 +3,7 @@
   <arg name="base_local_planner" default="mpc_local_planner" />
   <arg name="map" default="" />
   <arg name="foxglove" default="false"/>
-  <arg name="sim" default="true"/>
+  <arg name="sim" default="false"/>
   <arg name="crop_box" default="true"/>
   
   <!-- 启动 move_base -->
@@ -33,10 +33,11 @@
   </node>
 
   <node pkg="fast_lio" type="global_localization.py" name="global_localization" output="screen" />
+  <node pkg="tf" type="static_transform_publisher" name="static_transform_publisher" args="0 0 0 0 0 0 1 livox_frame lio_base_link 100" />
   <!-- <include file="$(find open3d_loc)/launch/open3d_loc.launch">
     <arg name="path_map" value="$(env HOME)/pcd/$(arg map).pcd" />
   </include> -->
-  <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" />
+  <!-- <node pkg="kuavo_navigation" type="lio_base_link_tf_pub.py" name="lio_base_link_tf_pub" output="screen" /> -->
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
     <arg name="crop_box" value="$(arg crop_box)" />
