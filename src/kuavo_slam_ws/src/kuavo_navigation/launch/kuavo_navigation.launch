@@ -1,6 +1,6 @@
 <launch>
 
-  <arg name="base_local_planner" default="dwa_local_planner" />
+  <arg name="base_local_planner" default="mpc_local_planner" />
   <arg name="map" default="" />
   <arg name="foxglove" default="false"/>
   <arg name="sim" default="true"/>
