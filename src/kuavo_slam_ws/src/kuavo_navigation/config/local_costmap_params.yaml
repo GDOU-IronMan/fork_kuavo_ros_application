@@ -14,4 +14,4 @@ local_costmap:
     - {name: inflation_layer, type: "costmap_2d::InflationLayer"}
 
   inflation_layer:
-    inflation_radius: 0.25
+    inflation_radius: 0.1
