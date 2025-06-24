@@ -16,6 +16,7 @@ import numpy as np
 import tf
 import tf.transformations
 from sensor_msgs import point_cloud2
+import argparse
 
 global_map = None
 initialized = False
@@ -24,6 +25,10 @@ cur_odom = None
 cur_scan = None
 print_initial_pose = False
 
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--keep_localization', type=bool, default=False)
+    return parser.parse_known_args()
 
 def pose_to_mat(pose_msg):
     return np.matmul(
@@ -241,7 +246,7 @@ def cb_save_cur_scan(pc_msg):
     cur_scan.points = o3d.utility.Vector3dVector(pc[:, :3])
 
 
-def thread_localization():
+def thread_localization(keep_localization):
     global T_map_to_odom
     while not rospy.is_shutdown():
         # 每隔一段时间进行全局定位
@@ -250,6 +255,9 @@ def thread_localization():
 
 
 if __name__ == '__main__':
+    args, unknown = parse_args()
+    keep_localization = args.keep_localization
+
     MAP_VOXEL_SIZE = 0.4
     SCAN_VOXEL_SIZE = 0.1
 
@@ -258,7 +266,7 @@ if __name__ == '__main__':
 
     # The threshold of global localization,
     # only those scan2map-matching with higher fitness than LOCALIZATION_TH will be taken
-    LOCALIZATION_TH = 0.9
+    LOCALIZATION_TH = 0.95
 
     # FOV(rad), modify this according to your LiDAR type
     FOV = 6.28
@@ -298,13 +306,15 @@ if __name__ == '__main__':
     rospy.loginfo('')
     rospy.loginfo('Initialize successfully!!!!!!')
     rospy.loginfo('')
-    localization_thread = threading.Thread(target=thread_localization)
-    localization_thread.start()
+    if keep_localization:
+        localization_thread = threading.Thread(target=thread_localization)
+        localization_thread.start()
 
 
     while not rospy.is_shutdown():
         rospy.spin()
 
-    localization_thread.join()
+    if keep_localization:
+        localization_thread.join()
     tf_publisher_thread.join()
     
