@@ -14,15 +14,15 @@
     <param name="base_local_planner" value="dwa_local_planner/DWAPlannerROS" if="$(eval base_local_planner == 'dwa_local_planner')" />
     <param name="base_local_planner" value="mpc_local_planner/MpcLocalPlannerROS" if="$(eval base_local_planner == 'mpc_local_planner')" />
 
-    <param name="DWAPlannerROS/odom_topic" value="/odom" if="$(arg odom_source == 'robot')" />
-    <param name="MpcLocalPlannerROS/odom_topic" value="/odom" if="$(arg odom_source == 'robot')" />
-    <param name="global_costmap/robot_base_frame" value="base_link" if="$(arg odom_source == 'robot')" />
-    <param name="local_costmap/robot_base_frame" value="base_link" if="$(arg odom_source == 'robot')" />
+    <param name="DWAPlannerROS/odom_topic" value="/odom" if="$(eval arg('odom_source') == 'robot')" />
+    <param name="MpcLocalPlannerROS/odom_topic" value="/odom" if="$(eval arg('odom_source') == 'robot')" />
+    <param name="global_costmap/robot_base_frame" value="base_link" if="$(eval arg('odom_source') == 'robot')" />
+    <param name="local_costmap/robot_base_frame" value="base_link" if="$(eval arg('odom_source') == 'robot')" />
 
-    <param name="DWAPlannerROS/odom_topic" value="/Odometry" unless="$(arg odom_source == 'robot')" />
-    <param name="MpcLocalPlannerROS/odom_topic" value="/Odometry" unless="$(arg odom_source == 'robot')" />
-    <param name="global_costmap/robot_base_frame" value="lio_base_link" unless="$(arg odom_source == 'robot')" />
-    <param name="local_costmap/robot_base_frame" value="lio_base_link" unless="$(arg odom_source == 'robot')" />
+    <param name="DWAPlannerROS/odom_topic" value="/Odometry" unless="$(eval arg('odom_source') == 'robot')" />
+    <param name="MpcLocalPlannerROS/odom_topic" value="/Odometry" unless="$(eval arg('odom_source') == 'robot')" />
+    <param name="global_costmap/robot_base_frame" value="lio_base_link" unless="$(eval arg('odom_source') == 'robot')" />
+    <param name="local_costmap/robot_base_frame" value="lio_base_link" unless="$(eval arg('odom_source') == 'robot')" />
 
 
     <rosparam file="$(find kuavo_navigation)/config/global_planner_params.yaml" command="load" />
