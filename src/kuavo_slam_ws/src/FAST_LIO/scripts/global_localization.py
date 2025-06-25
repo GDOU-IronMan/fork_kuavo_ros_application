@@ -25,9 +25,17 @@ cur_odom = None
 cur_scan = None
 print_initial_pose = False
 
+def parse_bool(value):
+    if value.lower() in ['true', '1', 'yes', 'y']:
+        return True
+    elif value.lower() in ['false', '0', 'no', 'n']:
+        return False
+    else:
+        raise argparse.ArgumentTypeError('Boolean value expected.')
+
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--keep_localization', type=bool, default=False)
+    parser.add_argument('--keep_localization', type=parse_bool, default=False)
     parser.add_argument('--odom_source', type=str, default='robot')
     return parser.parse_known_args()
 
