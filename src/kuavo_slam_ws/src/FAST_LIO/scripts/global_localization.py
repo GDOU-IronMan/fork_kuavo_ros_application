@@ -28,6 +28,7 @@ print_initial_pose = False
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument('--keep_localization', type=bool, default=False)
+    parser.add_argument('--odom_source', type=str, default='robot')
     return parser.parse_known_args()
 
 def pose_to_mat(pose_msg):
@@ -281,9 +282,18 @@ if __name__ == '__main__':
     # pub_pc_in_map = rospy.Publisher('/cur_scan_in_map', PointCloud2, queue_size=1)
     # pub_submap = rospy.Publisher('/submap', PointCloud2, queue_size=1)
     # pub_map_to_odom = rospy.Publisher('/map_to_odom', Odometry, queue_size=1)
+    if args.odom_source == 'lidar':
+        odom_topic = '/Odometry'
+    elif args.odom_source == 'robot':
+        odom_topic = '/odom'
+    else:
+        rospy.logerr('Invalid odom source: {}'.format(args.odom_source))
+        rospy.logerr('Please use --odom_source lidar or --odom_source robot')
+        rospy.logerr('Defaulting to robot')
+        odom_topic = '/odom'
 
     rospy.Subscriber('/cloud_registered', PointCloud2, cb_save_cur_scan, queue_size=1)
-    rospy.Subscriber('/Odometry', Odometry, cb_save_cur_odom, queue_size=1)
+    rospy.Subscriber(odom_topic, Odometry, cb_save_cur_odom, queue_size=1)
 
     # 初始化全局地图
     rospy.logwarn('Waiting for global map......')
