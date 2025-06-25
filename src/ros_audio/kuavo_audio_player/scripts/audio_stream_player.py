@@ -62,7 +62,7 @@ class AudioStreamPlayerNode:
         rospy.init_node('audio_stream_player_node')
         self.audio_subscriber = rospy.Subscriber('audio_data', Int16MultiArray, self.audio_callback, queue_size=self.SUBSCRIBER_QUEUE_SIZE)
         self.stop_music_subscriber = rospy.Subscriber('stop_music', Bool, self.stop_music_callback, queue_size=self.SUBSCRIBER_QUEUE_SIZE)
-        self.buffer_status_service = rospy.Service('get_buffer_status', Trigger, self.get_buffer_status_callback)
+        self.buffer_status_service = rospy.Service('get_free_buffer_size', Trigger, self.get_free_buffer_size_callback)
         rospy.loginfo("已创建 audio_data 话题的订阅者（流式播放节点）")
 
         # 初始化 PyAudio 播放
@@ -206,10 +206,11 @@ class AudioStreamPlayerNode:
                 rospy.logerr(f"停止音频播放时出错: {e}")
                 return False
 
-    def get_buffer_status_callback(self, request):
+    def get_free_buffer_size_callback(self, request):
         response = TriggerResponse()
         response.success = True
-        response.message = f"{self.buffer_queue.qsize()}"
+        free_size = self.BUFFER_MAX_SIZE - self.buffer_queue.qsize()   
+        response.message = f"{free_size}"
         return response
 
     def shutdown(self):
