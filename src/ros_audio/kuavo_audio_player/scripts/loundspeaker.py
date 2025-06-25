@@ -36,14 +36,14 @@ class MusicPlayerNode:
             print("未检测到播音设备，等待设备连接...")
             rospy.sleep(10000)
         
-        # 检测get_free_buffer_size服务是否启动
+        # 检测get_used_audio_buffer_size服务是否启动
         while True:
             try:
-                rospy.wait_for_service('/get_free_buffer_size', timeout=5)
-                rospy.loginfo("get_free_buffer_size服务已启动")
+                rospy.wait_for_service('/get_used_audio_buffer_size', timeout=5)
+                rospy.loginfo("get_used_audio_buffer_size服务已启动")
                 break
             except rospy.ROSException:
-                print("未检测到get_free_buffer_size服务，等待服务启动...")
+                print("未检测到get_used_audio_buffer_size服务，等待服务启动...")
                 rospy.sleep(1)
 
         rospy.init_node('music_player_node')
