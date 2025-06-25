@@ -3,7 +3,7 @@
   <node pkg="kuavo_mapping" type="clear_pcd.sh" name="clear_pcd" output="screen" />
 
   <param name="/pcd_save/pcd_save_en" type="bool" value="true" />
-
+  <arg name="rviz" default="true" />
   <arg name="pointcloud_min_z" default="-1.5" />
 	<arg name="pointcloud_max_z" default="0.5" />
 
@@ -24,7 +24,9 @@
   <include file="$(find livox_ros_driver2)/launch_ROS1/pointcloud_to_laserscan_node.launch" />
 
   <!-- 启动 fast_lio -->
-  <include file="$(find fast_lio)/launch/mapping_mid360.launch"/>
+  <include file="$(find fast_lio)/launch/mapping_mid360.launch">
+    <arg name="rviz" value="$(arg rviz)" />
+  </include>
   <rosparam file="$(find kuavo_mapping)/config/mid360_filter.yaml" command="load" />
   <param name="crop_box/enable" value="$(arg crop_box)" />
 

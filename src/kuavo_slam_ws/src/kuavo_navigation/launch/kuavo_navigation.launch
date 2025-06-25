@@ -6,6 +6,7 @@
   <arg name="sim" default="false"/>
   <arg name="crop_box" default="true"/>
   <arg name="keep_localization" default="false"/>
+  <arg name="rviz" default="true" />
   
   <!-- 启动 move_base -->
   <node pkg="move_base" type="move_base" name="move_base" output="screen">
@@ -38,6 +39,7 @@
   <include file="$(find kuavo_mapping)/launch/load_map.launch">
     <arg name="map" value="$(arg map)" />
     <arg name="crop_box" value="$(arg crop_box)" />
+    <arg name="rviz" value="$(arg rviz)" />
   </include>
   <group if="$(arg foxglove)">
     <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
