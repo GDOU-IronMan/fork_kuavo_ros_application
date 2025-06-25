@@ -15,7 +15,7 @@ devel/
 logs/
 .catkin_tools/
 .catkin_workspace
-PCD/
+PCD/**
 # Ignore all content in the traj directory
 src/ros_plan/moveit_interface_plan/scripts/traj/*
 
