@@ -15,7 +15,7 @@ devel/
 logs/
 .catkin_tools/
 .catkin_workspace
-PCD/**
+scans.pcd
 # Ignore all content in the traj directory
 src/ros_plan/moveit_interface_plan/scripts/traj/*
 
@@ -23,3 +23,5 @@ src/ros_plan/moveit_interface_plan/scripts/traj/*
 !src/ros_plan/moveit_interface_plan/traj/base.json
 
 src/kuavo_slam_ws/LivoxViewer2
+
+__pycache__/
