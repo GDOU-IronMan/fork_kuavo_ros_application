@@ -5,10 +5,10 @@ from __future__ import print_function, division, absolute_import
 import copy
 import threading
 import time
+import math
 
 import open3d as o3d
 import rospy
-import ros_numpy
 from geometry_msgs.msg import PoseWithCovarianceStamped, Pose, Point, Quaternion
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2
@@ -16,13 +16,28 @@ import numpy as np
 import tf
 import tf.transformations
 from sensor_msgs import point_cloud2
+import argparse
 
 global_map = None
 initialized = False
 T_map_to_odom = np.eye(4)
 cur_odom = None
 cur_scan = None
+print_initial_pose = False
 
+def parse_bool(value):
+    if value.lower() in ['true', '1', 'yes', 'y']:
+        return True
+    elif value.lower() in ['false', '0', 'no', 'n']:
+        return False
+    else:
+        raise argparse.ArgumentTypeError('Boolean value expected.')
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--keep_localization', type=parse_bool, default=False)
+    parser.add_argument('--odom_source', type=str, default='robot')
+    return parser.parse_known_args()
 
 def pose_to_mat(pose_msg):
     return np.matmul(
@@ -153,6 +168,43 @@ def global_localization(pose_estimation):
     if fitness > LOCALIZATION_TH:
         # T_map_to_odom = np.matmul(transformation, pose_estimation)
         T_map_to_odom = transformation
+        
+        # 计算RPY角度
+        rotation_matrix = T_map_to_odom[:3, :3]
+        
+        # 从旋转矩阵提取RPY角度
+        if abs(rotation_matrix[2, 0]) != 1:
+            pitch = -math.asin(rotation_matrix[2, 0])
+            roll = math.atan2(rotation_matrix[2, 1], rotation_matrix[2, 2])
+            yaw = math.atan2(rotation_matrix[1, 0], rotation_matrix[0, 0])
+        else:
+            # 万向锁情况
+            yaw = math.atan2(-rotation_matrix[0, 1], rotation_matrix[1, 1])
+            roll = 0
+            pitch = -math.pi/2 if rotation_matrix[2, 0] == 1 else math.pi/2
+        
+        # 转换为度数
+        roll_deg = math.degrees(roll)
+        pitch_deg = math.degrees(pitch)
+        yaw_deg = math.degrees(yaw)
+        
+        global print_initial_pose
+        if print_initial_pose is False:
+            print("=== T_map_to_odom 变换矩阵 ===")
+            print("旋转矩阵 (3x3):")
+            print(rotation_matrix)
+            print("RPY角度:")
+            print(f"  Roll (翻滚): {roll_deg:.2f}° ({roll:.4f} rad)")
+            print(f"  Pitch (俯仰): {pitch_deg:.2f}° ({pitch:.4f} rad)")
+            print(f"  Yaw (偏航): {yaw_deg:.2f}° ({yaw:.4f} rad)")
+            print("平移向量 (x, y, z):")
+            print(f"  x: {T_map_to_odom[0, 3]:.3f} 米")
+            print(f"  y: {T_map_to_odom[1, 3]:.3f} 米") 
+            print(f"  z: {T_map_to_odom[2, 3]:.3f} 米")
+            print("完整变换矩阵:")
+            print(T_map_to_odom)
+            print("================================")
+            print_initial_pose = True
         return True
     else:
         T_map_to_odom = np.eye(4)
@@ -212,6 +264,9 @@ def thread_localization():
 
 
 if __name__ == '__main__':
+    args, unknown = parse_args()
+    keep_localization = args.keep_localization
+
     MAP_VOXEL_SIZE = 0.4
     SCAN_VOXEL_SIZE = 0.1
 
@@ -220,10 +275,10 @@ if __name__ == '__main__':
 
     # The threshold of global localization,
     # only those scan2map-matching with higher fitness than LOCALIZATION_TH will be taken
-    LOCALIZATION_TH = 0.9
+    LOCALIZATION_TH = 0.95
 
     # FOV(rad), modify this according to your LiDAR type
-    FOV = 1.6
+    FOV = 6.28
 
     # The farthest distance(meters) within FOV
     FOV_FAR = 150
@@ -235,9 +290,18 @@ if __name__ == '__main__':
     # pub_pc_in_map = rospy.Publisher('/cur_scan_in_map', PointCloud2, queue_size=1)
     # pub_submap = rospy.Publisher('/submap', PointCloud2, queue_size=1)
     # pub_map_to_odom = rospy.Publisher('/map_to_odom', Odometry, queue_size=1)
+    if args.odom_source == 'lidar':
+        odom_topic = '/Odometry'
+    elif args.odom_source == 'robot':
+        odom_topic = '/odom'
+    else:
+        rospy.logerr('Invalid odom source: {}'.format(args.odom_source))
+        rospy.logerr('Please use --odom_source lidar or --odom_source robot')
+        rospy.logerr('Defaulting to robot')
+        odom_topic = '/odom'
 
     rospy.Subscriber('/cloud_registered', PointCloud2, cb_save_cur_scan, queue_size=1)
-    rospy.Subscriber('/Odometry', Odometry, cb_save_cur_odom, queue_size=1)
+    rospy.Subscriber(odom_topic, Odometry, cb_save_cur_odom, queue_size=1)
 
     # 初始化全局地图
     rospy.logwarn('Waiting for global map......')
@@ -260,13 +324,15 @@ if __name__ == '__main__':
     rospy.loginfo('')
     rospy.loginfo('Initialize successfully!!!!!!')
     rospy.loginfo('')
-    localization_thread = threading.Thread(target=thread_localization)
-    localization_thread.start()
+    if keep_localization:
+        localization_thread = threading.Thread(target=thread_localization)
+        localization_thread.start()
 
 
     while not rospy.is_shutdown():
         rospy.spin()
 
-    localization_thread.join()
+    if keep_localization:
+        localization_thread.join()
     tf_publisher_thread.join()
     

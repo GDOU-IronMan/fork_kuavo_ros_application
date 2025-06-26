@@ -21,11 +21,26 @@ fi
 
 echo "✅ 地图已保存到 ~/maps/map_$timestamp.pgm 和 .yaml"
 
+# 检查并重命名临时数据库文件
+temp_db_path=~/maps/temp_task_points.db
+if [ -f "$temp_db_path" ]; then
+    new_db_path=~/maps/map_"$timestamp"_task_points.db
+    mv "$temp_db_path" "$new_db_path"
+    echo "✅ 临时数据库已重命名为：$new_db_path"
+    
+    # 使用Python脚本更新数据库中的map_name字段
+    map_name="map_$timestamp"
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    python3 "$script_dir/update_task_points_db.py" "$new_db_path" "$map_name"
+else
+    echo "ℹ️ 没有找到临时数据库文件：$temp_db_path"
+fi
+
 # 获取 PCD 文件路径
 pcd_filepath=$(rospack find fast_lio)/PCD/scans.pcd
 
 # 等待 PCD 文件生成（最多等待30秒）
-echo "⏳ 等待 PCD 文件生成..."
+echo "⏳ 等待 PCD 文件生成...， 请 Control + C 结束 build_map.launch"
 timeout=30
 while [ ! -f "$pcd_filepath" ] && [ $timeout -gt 0 ]; do
     sleep 1
@@ -36,7 +51,9 @@ echo ""
 
 # 检查 PCD 文件是否存在并复制
 if [ -f "$pcd_filepath" ]; then
-    cp "$pcd_filepath" ~/pcd/map_"$timestamp".pcd
+    cp "$pcd_filepath" ~/pcd/temp_map_"$timestamp".pcd
+    sleep 1
+    rosrun kuavo_mapping modify_pcd.py --pcd ~/pcd/temp_map_$timestamp.pcd --output_file ~/pcd/map_$timestamp.pcd
     echo "✅ PCD 文件已保存到 ~/pcd/map_$timestamp.pcd"
 else
     echo "❌ PCD 文件不存在: $pcd_filepath"

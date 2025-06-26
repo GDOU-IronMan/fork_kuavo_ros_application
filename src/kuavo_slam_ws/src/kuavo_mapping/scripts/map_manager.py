@@ -17,10 +17,11 @@ from kuavo_mapping.srv import TaskPointOperation, TaskPointOperationResponse
 from kuavo_mapping.srv import NavigateToTaskPoint, NavigateToTaskPointResponse
 from kuavo_mapping.msg import TaskPoint as TaskPointMsg
 from visualization_msgs.msg import Marker, MarkerArray
-from geometry_msgs.msg import Pose, Point, Quaternion, PoseStamped
+from geometry_msgs.msg import Pose, Point, Quaternion, PoseStamped, PoseWithCovarianceStamped
 import tf2_ros
 import tf2_geometry_msgs
 import argparse
+import std_msgs.msg
 
 # 创建基类
 Base = declarative_base()
@@ -94,6 +95,13 @@ class MapManager:
         self.tf_buffer = tf2_ros.Buffer()
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
 
+        # 订阅任务点定位话题，转发到initialpose
+        self.initialpose_with_taskpoint_sub = rospy.Subscriber('/initialpose_with_taskpoint', 
+                                                              std_msgs.msg.String, 
+                                                              self.handle_initialpose_with_taskpoint)
+        # 发布到initialpose话题
+        self.initialpose_pub = rospy.Publisher('/initialpose', PoseWithCovarianceStamped, queue_size=10)
+
         # 发布服务
         self.load_map_srv = rospy.Service('load_map', LoadMap, self.handle_load_map)
         self.get_current_map_srv = rospy.Service('get_current_map', GetCurrentMap, self.handle_get_current_map)
@@ -105,7 +113,17 @@ class MapManager:
 
     def init_database(self):
         """初始化SQLAlchemy数据库"""
-        db_path = os.path.join(self.yaml_dir, f'{self.current_map}_task_points.db')
+        map_name = self.current_map if self.current_map else "temp"
+        db_path = os.path.join(self.yaml_dir, f'{map_name}_task_points.db')
+        
+        # 如果是temp数据库且文件存在，则删除它
+        if map_name == "temp" and os.path.exists(db_path):
+            try:
+                os.remove(db_path)
+                rospy.loginfo(f"Deleted existing temp database: {db_path}")
+            except Exception as e:
+                rospy.logwarn(f"Failed to delete temp database: {str(e)}")
+        
         rospy.loginfo(f"Database path: {db_path}")
         self.engine = create_engine(f'sqlite:///{db_path}', connect_args={'check_same_thread': False})
         Base.metadata.create_all(self.engine)
@@ -119,11 +137,14 @@ class MapManager:
     def get_robot_pose(self):
         """获取机器人当前位置"""
         try:
+            # 从参数服务器获取机器人基座坐标系
+            robot_base_frame = rospy.get_param('/move_base/global_costmap/robot_base_frame', 'base_link')
+            
             # 等待最新的TF变换
-            self.tf_buffer.lookup_transform('map', 'base_link', rospy.Time(0), rospy.Duration(1.0))
+            self.tf_buffer.lookup_transform('map', robot_base_frame, rospy.Time(0), rospy.Duration(1.0))
             
             # 获取机器人位姿
-            transform = self.tf_buffer.lookup_transform('map', 'base_link', rospy.Time(0))
+            transform = self.tf_buffer.lookup_transform('map', robot_base_frame, rospy.Time(0))
             pose = Pose()
             pose.position = transform.transform.translation
             pose.position.z = 0.0  # 确保z坐标为0
@@ -150,14 +171,13 @@ class MapManager:
 
     def load_task_points(self):
         """从数据库加载任务点"""
-        if not self.current_map:
-            return
+        map_name = self.current_map if self.current_map else "temp"
         
         self.task_points.clear()
         try:
             session = self.get_session()
             task_points = session.query(TaskPoint)\
-                .filter(TaskPoint.map_name == self.current_map)\
+                .filter(TaskPoint.map_name == map_name)\
                 .order_by(TaskPoint.id)\
                 .all()
             
@@ -178,19 +198,18 @@ class MapManager:
 
     def save_task_points(self):
         """保存任务点到数据库"""
-        if not self.current_map:
-            return
+        map_name = self.current_map if self.current_map else "temp"
         
         session = self.get_session()
         try:
             # 删除当前地图的所有任务点
             session.query(TaskPoint)\
-                .filter(TaskPoint.map_name == self.current_map)\
+                .filter(TaskPoint.map_name == map_name)\
                 .delete()
             
             # 插入新的任务点
             for point in self.task_points.values():
-                task_point = TaskPoint.from_task_point_msg(self.current_map, point)
+                task_point = TaskPoint.from_task_point_msg(map_name, point)
                 session.add(task_point)
             
             session.commit()
@@ -245,10 +264,8 @@ class MapManager:
         DELETE = 2
         GET = 3
         
-        if not self.current_map:
-            response.success = False
-            response.message = "No map loaded"
-            return response
+        # 使用temp作为map_name当current_map为空时
+        map_name = self.current_map if self.current_map else "temp"
             
         if req.operation == ADD:
             if req.name in self.task_points:
@@ -418,11 +435,6 @@ class MapManager:
         """处理导航到任务点的请求"""
         response = NavigateToTaskPointResponse()
         
-        if not self.current_map:
-            response.success = False
-            response.message = "No map loaded"
-            return response
-            
         if req.task_name not in self.task_points:
             response.success = False
             response.message = f"Task point '{req.task_name}' not found"
@@ -444,6 +456,36 @@ class MapManager:
         response.message = f"Navigating to task point '{req.task_name}'"
         return response
 
+    def handle_initialpose_with_taskpoint(self, msg):
+        """处理来自/initialpose_with_taskpoint的话题，并将其转发到/initialpose"""
+        # 从消息中提取任务点名称
+        task_point_name = msg.data
+        
+        # 检查任务点是否存在
+        if task_point_name in self.task_points:
+            # 获取任务点的位姿
+            task_point = self.task_points[task_point_name]
+            
+            # 创建新的PoseWithCovarianceStamped消息
+            initialpose_msg = PoseWithCovarianceStamped()
+            initialpose_msg.header.frame_id = "map"
+            initialpose_msg.header.stamp = rospy.Time.now()
+            initialpose_msg.pose.pose = task_point.pose
+            
+            # 设置默认的协方差矩阵
+            initialpose_msg.pose.covariance = [0.25, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.25, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
+                                              0.0, 0.0, 0.0, 0.0, 0.0, 0.06853891909122467]
+            
+            # 转发到/initialpose话题
+            self.initialpose_pub.publish(initialpose_msg)
+            rospy.loginfo(f"Forwarded task point '{task_point_name}' pose to /initialpose")
+        else:
+            rospy.logwarn(f"Task point '{task_point_name}' not found in task points")
+
     def cleanup(self):
         """清理资源"""
         self.Session.remove()
@@ -456,6 +498,9 @@ if __name__ == '__main__':
         args, unknown = parse_args()
         if args.map == '':
             rospy.logwarn("No default map loaded")
+            # 即使没有地图，也要初始化数据库和加载任务点
+            map_manager.init_database()
+            map_manager.load_task_points()
         else:
             map_manager.current_map = args.map
             map_manager.launch_node(args.map)
