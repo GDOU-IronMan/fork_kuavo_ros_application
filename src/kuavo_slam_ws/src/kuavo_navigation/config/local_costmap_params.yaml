@@ -12,6 +12,3 @@ local_costmap:
     # - {name: obstacle_layer, type: "costmap_2d::ObstacleLayer"}
     - {name: static_layer, type: "costmap_2d::StaticLayer"}
     - {name: inflation_layer, type: "costmap_2d::InflationLayer"}
-
-  inflation_layer:
-    inflation_radius: 0.3
