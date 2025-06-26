@@ -21,6 +21,21 @@ fi
 
 echo "✅ 地图已保存到 ~/maps/map_$timestamp.pgm 和 .yaml"
 
+# 检查并重命名临时数据库文件
+temp_db_path=~/maps/temp_task_points.db
+if [ -f "$temp_db_path" ]; then
+    new_db_path=~/maps/map_"$timestamp"_task_points.db
+    mv "$temp_db_path" "$new_db_path"
+    echo "✅ 临时数据库已重命名为：$new_db_path"
+    
+    # 使用Python脚本更新数据库中的map_name字段
+    map_name="map_$timestamp"
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    python3 "$script_dir/update_task_points_db.py" "$new_db_path" "$map_name"
+else
+    echo "ℹ️ 没有找到临时数据库文件：$temp_db_path"
+fi
+
 # 获取 PCD 文件路径
 pcd_filepath=$(rospack find fast_lio)/PCD/scans.pcd
 

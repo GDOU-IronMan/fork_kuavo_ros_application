@@ -45,4 +45,8 @@
     <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
   </group>
 
+  <node pkg="tf" type="static_transform_publisher" name="map_to_odom" args="0 0 0 0 0 0 map odom 100" />
+
+  <node pkg="kuavo_mapping" type="map_manager.py" name="map_manager" output="screen" />
+
 </launch>
