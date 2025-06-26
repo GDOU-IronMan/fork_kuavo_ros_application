@@ -10,4 +10,4 @@ global_costmap:
     # - {name: obstacle_layer, type: "costmap_2d::ObstacleLayer"}
 
   inflation_layer:
-    inflation_radius: 0.6
+    inflation_radius: 0.7
