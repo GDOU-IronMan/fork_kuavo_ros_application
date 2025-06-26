@@ -113,7 +113,17 @@ class MapManager:
 
     def init_database(self):
         """初始化SQLAlchemy数据库"""
-        db_path = os.path.join(self.yaml_dir, f'{self.current_map}_task_points.db')
+        map_name = self.current_map if self.current_map else "temp"
+        db_path = os.path.join(self.yaml_dir, f'{map_name}_task_points.db')
+        
+        # 如果是temp数据库且文件存在，则删除它
+        if map_name == "temp" and os.path.exists(db_path):
+            try:
+                os.remove(db_path)
+                rospy.loginfo(f"Deleted existing temp database: {db_path}")
+            except Exception as e:
+                rospy.logwarn(f"Failed to delete temp database: {str(e)}")
+        
         rospy.loginfo(f"Database path: {db_path}")
         self.engine = create_engine(f'sqlite:///{db_path}', connect_args={'check_same_thread': False})
         Base.metadata.create_all(self.engine)
@@ -161,14 +171,13 @@ class MapManager:
 
     def load_task_points(self):
         """从数据库加载任务点"""
-        if not self.current_map:
-            return
+        map_name = self.current_map if self.current_map else "temp"
         
         self.task_points.clear()
         try:
             session = self.get_session()
             task_points = session.query(TaskPoint)\
-                .filter(TaskPoint.map_name == self.current_map)\
+                .filter(TaskPoint.map_name == map_name)\
                 .order_by(TaskPoint.id)\
                 .all()
             
@@ -189,19 +198,18 @@ class MapManager:
 
     def save_task_points(self):
         """保存任务点到数据库"""
-        if not self.current_map:
-            return
+        map_name = self.current_map if self.current_map else "temp"
         
         session = self.get_session()
         try:
             # 删除当前地图的所有任务点
             session.query(TaskPoint)\
-                .filter(TaskPoint.map_name == self.current_map)\
+                .filter(TaskPoint.map_name == map_name)\
                 .delete()
             
             # 插入新的任务点
             for point in self.task_points.values():
-                task_point = TaskPoint.from_task_point_msg(self.current_map, point)
+                task_point = TaskPoint.from_task_point_msg(map_name, point)
                 session.add(task_point)
             
             session.commit()
@@ -256,10 +264,8 @@ class MapManager:
         DELETE = 2
         GET = 3
         
-        if not self.current_map:
-            response.success = False
-            response.message = "No map loaded"
-            return response
+        # 使用temp作为map_name当current_map为空时
+        map_name = self.current_map if self.current_map else "temp"
             
         if req.operation == ADD:
             if req.name in self.task_points:
@@ -429,11 +435,6 @@ class MapManager:
         """处理导航到任务点的请求"""
         response = NavigateToTaskPointResponse()
         
-        if not self.current_map:
-            response.success = False
-            response.message = "No map loaded"
-            return response
-            
         if req.task_name not in self.task_points:
             response.success = False
             response.message = f"Task point '{req.task_name}' not found"
@@ -497,6 +498,9 @@ if __name__ == '__main__':
         args, unknown = parse_args()
         if args.map == '':
             rospy.logwarn("No default map loaded")
+            # 即使没有地图，也要初始化数据库和加载任务点
+            map_manager.init_database()
+            map_manager.load_task_points()
         else:
             map_manager.current_map = args.map
             map_manager.launch_node(args.map)
