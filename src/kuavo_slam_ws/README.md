@@ -13,6 +13,8 @@
 - **Map Manager** - 地图和任务点管理服务
 - **Foxglove Bridge** - 可视化桥接工具
 
+API 文档：[API](doc/API.md)
+
 ## 快速开始
 
 ### 0. 前期准备
