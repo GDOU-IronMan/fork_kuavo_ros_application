@@ -1,0 +1,6 @@
+<launch>
+  <include file="$(find realsense2_camera)/launch/rs_camera.launch"/>
+    <node name="get_boxes_image" pkg="roban_move_boxes" type="get_boxes_image.py" output="screen">
+        <param name="output_folder" value="~/Desktop/yolo/images" />
+    </node>
+</launch>
