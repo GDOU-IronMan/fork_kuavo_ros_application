@@ -4,7 +4,6 @@
 import time
 import cv2
 import os
-import argparse
 import rospy
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
@@ -58,11 +57,13 @@ def save_images_from_camera(output_folder):
                 frame = latest_frame.copy()
 
         if frame is not None:
-            cv2.imshow('Camera Feed', frame)
+            try:
+                cv2.imshow('Camera Feed', frame)
+            except Exception as e:
+                rospy.logerr(e)
 
-            # 在主线程中调用 waitKey()
+            # # 在主线程中调用 waitKey()
             key = cv2.waitKey(30)
-
 
             # 按下空格键保存当前帧
             if key == 32:  # 32 是空格键的 ASCII 码

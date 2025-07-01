@@ -18,8 +18,9 @@ class YoloAutoAnnotation:
         # 从ROS参数服务器获取参数
         rospy.init_node('yolo_auto_annotation', anonymous=True)
 
-        self.model_path = rospy.get_param('~model_path',)
+        self.model_path = rospy.get_param('~model_path', )
         self.base_dir = rospy.get_param('~base_dir')
+        self.yolo_conf = rospy.get_param('~yolo_conf')
 
         rospy.loginfo(f"Using model: {self.model_path}")
         print(f"Using base_dir: {self.base_dir}")
@@ -55,9 +56,8 @@ class YoloAutoAnnotation:
             # 将ROS图像消息转换为OpenCV图像格式
             frame = self.bridge.imgmsg_to_cv2(msg, "bgr8")
 
-
             # 进行YOLO检测
-            results = self.model.predict(frame, conf=0.6,verbose=False)
+            results = self.model.predict(frame, conf=self.yolo_conf, verbose=False)
 
             # 获取第一个结果（因为只处理单帧）
             if len(results) > 0:
@@ -65,7 +65,6 @@ class YoloAutoAnnotation:
 
                 # 绘制检测结果
                 annotated_frame = result.plot()
-
 
                 # 如果队列满，则丢弃旧帧，保留最新帧
                 if self.frame_queue.full():
@@ -85,8 +84,11 @@ class YoloAutoAnnotation:
                 try:
                     annotated_frame, original_frame, results = self.frame_queue.get(timeout=1)
                     # 显示带标注的图像
-                    cv2.imshow(f'YOLOv8 Detection ({self.model.overrides["model"]}) - Press SPACE to Save',
-                               annotated_frame)
+                    try:
+                        cv2.imshow(f'YOLO Detection ({self.model.overrides["model"]}) - Press SPACE to Save',
+                                   annotated_frame)
+                    except Exception as e:
+                        print(e)
                     key = cv2.waitKey(30)
 
                     # 按空格键保存结果
