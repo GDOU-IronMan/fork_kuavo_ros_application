@@ -127,6 +127,7 @@ add_service_files(
 
   # kuavo_tf2_web_republisher
   RepublishTFs.srv
+  Roban2ArmAction.srv
 )
 
 ## Generate actions in the 'action' folder
