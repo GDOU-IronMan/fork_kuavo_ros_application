@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+ #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import json
 import math
@@ -14,6 +14,8 @@ from cv_bridge import CvBridge, CvBridgeError
 import numpy as np
 from ultralytics import YOLO
 from kuavo_msgs.srv import Roban2ArmAction
+from kuavo_msgs.msg import robotHeadMotionData, horizontalMotionByStep
+
 
 import rospy
 from std_msgs.msg import String
@@ -54,6 +56,9 @@ class MoveBoxes:
 
         # 图像发布者，发布处理后的图像
         self.image_pub = rospy.Publisher("/camera/color/image_processed", Image, queue_size=10)
+
+        # 头控制发布
+        self.head_pub = rospy.Publisher('/robot_head_motion_data', robotHeadMotionData, queue_size=1)
 
         # 创建 cmd_vel 话题发布者
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
@@ -328,6 +333,9 @@ class MoveBoxes:
 
             self.joy_pub.publish(self.joy_msg)
             self.robot_moves()
+            # 发布float64[] joint_data
+            joint_data = [-12.20]
+            self.head_pub.publish(joint_data)
 
             if (key == '\x03'):  # Ctrl-C
                 break
