@@ -14,7 +14,7 @@ from cv_bridge import CvBridge, CvBridgeError
 import numpy as np
 from ultralytics import YOLO
 from kuavo_msgs.srv import Roban2ArmAction
-from kuavo_msgs.msg import robotHeadMotionData, horizontalMotionByStep
+from kuavo_msgs.msg import robotHeadMotionData
 
 
 import rospy
@@ -50,6 +50,7 @@ class MoveBoxes:
 
         # 创建 Twist 消息对象
         self.twist = Twist()
+        self.pose_twist = Twist()
 
         # 图像订阅者，订阅原始图像话题
         self.image_sub = rospy.Subscriber("/camera/color/image_raw", Image, self.image_callback)
@@ -59,6 +60,8 @@ class MoveBoxes:
 
         # 头控制发布
         self.head_pub = rospy.Publisher('/robot_head_motion_data', robotHeadMotionData, queue_size=1)
+
+        self.pose_pub = rospy.Publisher('/cmd_pose', Twist, queue_size=10)
 
         # 创建 cmd_vel 话题发布者
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
@@ -77,6 +80,8 @@ class MoveBoxes:
         self.offset_y = 0
         self.area_ratio = 0
 
+        
+
     def image_callback(self, data):
 
         if True:
@@ -87,7 +92,7 @@ class MoveBoxes:
                 frame = cv_image
 
                 # 运行模型
-                results = self.model.predict(frame, conf=0.90, classes=[0], verbose=False)
+                results = self.model.predict(frame, conf=0.60, classes=[0], verbose=False)
 
                 # 创建一个空列表，用于存储多个箱子的位置和大小
                 offset_x_list = []
@@ -104,7 +109,7 @@ class MoveBoxes:
                                (0, 0, 255), -1)
 
                     # 计算矩形框中心和图像中心之间的偏移量
-                    offset_x, offset_y = box[0] + (box[2] - box[0]) / 2 - frame.shape[1] / 2, box[1] + (
+                    offset_x, offset_y = box[0] + (box[2] - box[0]) / 2 - (frame.shape[1] / 2+70), box[1] + (
                             box[3] - box[1]) / 2 - frame.shape[0] / 2
 
                     # 计算矩形框的面积比例
@@ -123,16 +128,16 @@ class MoveBoxes:
                     cv2.putText(frame, f'Area Ratio: {area_ratio*100:0.2f} %', (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                                 (0, 0, 255), 2)
 
-                center_x = frame.shape[1] // 2
+                center_x = frame.shape[1] // 2+70
                 center_y = frame.shape[0] // 2
 
                 # 绘制图像中心坐标系
                 cv2.line(frame, (center_x, 0), (center_x, frame.shape[0]), (0, 0, 255), 2)
                 cv2.line(frame, (0, center_y), (frame.shape[1], center_y), (0, 0, 255), 2)
 
-                # 显示原始图像处理结果
-                cv2.imshow('result', frame)
-                cv2.waitKey(1)  # 等待 1ms 来刷新窗口
+                # # 显示原始图像处理结果
+                # cv2.imshow('result', frame)
+                # cv2.waitKey(1)  # 等待 1ms 来刷新窗口
 
                 # 控制机器人运动，检测到多个箱子先搬左边的那个
                 if offset_x_list == []:
@@ -202,41 +207,43 @@ class MoveBoxes:
 
                 rospy.loginfo("Stop moving")
 
-
-
-    def robot_moves(self):
-
+    def robot_moves_go(self):
+        
         if self.is_enable_move and not self.is_grad_boxes and not self.is_grad_finish:
-            # rospy.loginfo("robot_moves")
 
-            if self.offset_x > 100:
-                # rospy.loginfo("Turn right")
+            if self.offset_x > 50:
+                rospy.loginfo("Turn right")
                 self.twist.linear.x = 0.0
-                self.twist.angular.z = -0.2
+                self.twist.angular.z = -0.05
                 self.cmd_vel_pub.publish(self.twist)
-            elif self.offset_x < -100:
-                # rospy.loginfo("Turn left")
+            elif self.offset_x < -50:
+                rospy.loginfo("Turn left")
                 self.twist.linear.x = 0.0
-                self.twist.angular.z = 0.2
+                self.twist.angular.z = 0.05
                 self.cmd_vel_pub.publish(self.twist)
             else:
-                if self.offset_y > 50:
-                    # rospy.loginfo("Move backward")
-                    self.twist.linear.x = -0.4
+                if self.offset_y > 190:
+                    rospy.loginfo("Move backward")
+                    self.twist.linear.x = -0.05
                     self.twist.angular.z = 0.0
                     self.cmd_vel_pub.publish(self.twist)
 
-                elif self.offset_y < -50:
-                    # rospy.loginfo("Move forward")
-                    self.twist.linear.x = 0.4
+                elif self.offset_y < 110:
+                    rospy.loginfo("fast:Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
+                    self.twist.linear.x = 0.1
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
+
+                elif self.offset_y < 130:
+                    rospy.loginfo(f"Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
+                    self.twist.linear.x = 0.025
                     self.twist.angular.z = 0.0
                     self.cmd_vel_pub.publish(self.twist)
 
                 else:
                     # 停止机器人运动
-                    rospy.loginfo("Stop")
-
-                    if self.area_ratio > 0.3:
+         
+                    if self.offset_y > 130 and self.area_ratio <0.35:
                         # 开始进行抓取动作
                         def adjust_value(value):
                             if value > 0:
@@ -263,21 +270,71 @@ class MoveBoxes:
                         self.joy_msg.buttons[3] = 0
                         self.joy_pub.publish(self.joy_msg)
 
+                        rospy.sleep(3)
+                        rospy.loginfo("下蹲")
+                        self.pose_twist.linear.z = -0.1
+                        self.pose_pub.publish(self.pose_twist)
+                        rospy.sleep(3)
+
+
                         rospy.loginfo("Start grab")
+
+                        # while True:
+                    
 
                         self.grad_boxes()
 
-                    if self.area_ratio > 0.15:
+                        # 休眠1s
+                        rospy.sleep(3)
+                        rospy.loginfo("上蹲")
+                        self.pose_twist.linear.z = 0.1
+                        self.pose_pub.publish(self.pose_twist)
+                        rospy.sleep(3)
 
-                        # 面积比小于阈值，慢速前进
-                        self.twist.linear.x = 0.1
-                        self.cmd_vel_pub.publish(self.twist)
-                        pass
+                        self.robot_moves_back()
+
+
+                        rospy.spin()
+
+                    # if self.area_ratio > 0.15:
+                    #     rospy.loginfo("减速前进:area_ratio:)
+                    #     # 面积比小于阈值，慢速前进
+                    #     self.twist.linear.x = 0.025
+                    #     self.cmd_vel_pub.publish(self.twist)
+                    #     pass
+   
+    def robot_moves_back(self):
+        rospy.loginfo("Move backward")
+
+        
+        self.twist.linear.x = 0.0
+        self.twist.angular.z = 0.1
+        rate = rospy.Rate(10)  
+        start_time = rospy.Time.now().to_sec()
+        
+        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 30:
+            self.cmd_vel_pub.publish(self.twist)
+            rate.sleep()
+        
+        self.twist.linear.x = 0.1
+        self.twist.angular.z = 0.0
+        # 发布5S
+        rate = rospy.Rate(10)  # 10Hz
+        start_time = rospy.Time.now().to_sec()
+        
+        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 10:
+            self.cmd_vel_pub.publish(self.twist)
+            rate.sleep()
+
+        self.twist.linear.x = -0.0 
+        self.twist.angular.z = 0.0
+        self.cmd_vel_pub.publish(self.twist)
+        pass
 
     def grad_boxes(self):
         # 发送一个抓取请求
         self.is_grad_boxes = True
-        arm_action_name = "roban2_stand"
+        arm_action_name = "roban2_stand_1"
         service_name = 'roban2_arm_action'
         rospy.wait_for_service(service_name, timeout=10)
         try:
@@ -285,7 +342,7 @@ class MoveBoxes:
         except rospy.ServiceException as e:
             rospy.logerr(f"Service call failed: {e}")
             return
-        arm_action_name = "roban2_move_boxes_2"
+        arm_action_name = "roban2_move_boxes_7"
         rospy.wait_for_service(service_name, timeout=30)
         try:
             response = self.grab_boxes(arm_action_name)
@@ -331,11 +388,12 @@ class MoveBoxes:
             if key:
                 self.key_pub.publish(key)
 
-            self.joy_pub.publish(self.joy_msg)
-            self.robot_moves()
-            # 发布float64[] joint_data
-            joint_data = [-12.20]
+
+            joint_data = [-12,20]
             self.head_pub.publish(joint_data)
+
+            self.joy_pub.publish(self.joy_msg)
+            self.robot_moves_go()
 
             if (key == '\x03'):  # Ctrl-C
                 break
