@@ -172,3 +172,9 @@ python3 yolo_auto_annotation.py --model_name best.pt --base_dir my_dataset --yol
 ## 运行示例
 `rosrun roban2_move_boxes move_boxes_demo.py`
 按空格键开始任务，机器人将自动寻找并抓取箱子。
+
+## 
+```commandline
+catkin build roban2_move_boxes kuavo_msgs
+
+```

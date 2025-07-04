@@ -1,4 +1,4 @@
- #!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import json
 import math
@@ -15,6 +15,8 @@ import numpy as np
 from ultralytics import YOLO
 from kuavo_msgs.srv import Roban2ArmAction
 from kuavo_msgs.msg import robotHeadMotionData
+import tf
+from nav_msgs.msg import Odometry
 
 
 import rospy
@@ -44,13 +46,13 @@ class MoveBoxes:
         model_path = os.path.join(self.package_path, 'model/best.pt')
         self.model = YOLO(model_path)
 
-
         # 创建一个 CvBridge 对象用于 ROS 图像与 OpenCV 图像之间的转换
         self.bridge = CvBridge()
 
         # 创建 Twist 消息对象
         self.twist = Twist()
         self.pose_twist = Twist()
+        self.pose_world_twist = Twist()
 
         # 图像订阅者，订阅原始图像话题
         self.image_sub = rospy.Subscriber("/camera/color/image_raw", Image, self.image_callback)
@@ -66,21 +68,19 @@ class MoveBoxes:
         # 创建 cmd_vel 话题发布者
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
 
-        # 发布键盘按键消息
-        self.keyboard_pub = rospy.Publisher('/key_pressed', String, queue_size=10)
-
         # 抓取动作服务
         self.grab_boxes = rospy.ServiceProxy('/roban2_arm_action', Roban2ArmAction)
 
-        # key 的发布和订阅
+        # 键盘 的发布和订阅
         self.key_pub = rospy.Publisher('/key_pressed', String, queue_size=10)
         self.key_sub = rospy.Subscriber('/key_pressed', String, self.keyboard_callback)
+
+        # 发布 cmd_pose_world
+        self.cmd_pose_pub = rospy.Publisher('/cmd_pose_world', Twist, queue_size=10)
 
         self.offset_x = 0
         self.offset_y = 0
         self.area_ratio = 0
-
-        
 
     def image_callback(self, data):
 
@@ -92,7 +92,7 @@ class MoveBoxes:
                 frame = cv_image
 
                 # 运行模型
-                results = self.model.predict(frame, conf=0.60, classes=[0], verbose=False)
+                results = self.model.predict(frame, conf=0.80, classes=[0], verbose=False)
 
                 # 创建一个空列表，用于存储多个箱子的位置和大小
                 offset_x_list = []
@@ -170,41 +170,20 @@ class MoveBoxes:
 
     def keyboard_callback(self, data):
         self.key = data.data
-
         # 如果等于keyboard_key为空格，则执行抓取动作
         if self.key == ' ':
-
             if not self.is_enable_move:
                 # 步态切换
                 self.is_enable_move =  True
-                self.joy_msg.buttons[0] = 0
-                self.joy_msg.buttons[3] = 1
+                self.pose_twist.linear.x = 0.0
+                self.pose_twist.angular.z = math.radians(0)
+                self.pose_pub.publish(self.pose_twist)
                 rospy.loginfo("Start moving")
             else:
                 self.is_enable_move = False
-                # 步态切换
-                # 获取当前self.twist.linear.x，逐渐减小，最终变为0 ，
-                def adjust_value(value):
-                    if value > 0:
-                        value -= 0.05
-                        if value < 0:
-                            value = 0.0
-                    else:
-                        value += 0.05
-                        if value > 0:
-                            value = 0.0
-                    return value
-
-                while self.twist.linear.x != 0 or self.twist.angular.z != 0:
-                    self.twist.linear.x = adjust_value(self.twist.linear.x)
-                    self.twist.angular.z = adjust_value(self.twist.angular.z)
-
-                    self.cmd_vel_pub.publish(self.twist)
-                    rospy.sleep(0.5)
-
-                self.joy_msg.buttons[0] = 1
-                self.joy_msg.buttons[3] = 0
-
+                self.pose_twist.linear.x = 0.0
+                self.pose_twist.angular.z = math.radians(0)
+                self.pose_pub.publish(self.pose_twist)
                 rospy.loginfo("Stop moving")
 
     def robot_moves_go(self):
@@ -213,136 +192,108 @@ class MoveBoxes:
 
             if self.offset_x > 50:
                 rospy.loginfo("Turn right")
-                self.twist.linear.x = 0.0
-                self.twist.angular.z = -0.05
-                self.cmd_vel_pub.publish(self.twist)
+
+                self.pose_twist.linear.x = 0.0
+                self.pose_twist.angular.z = math.radians(-10)
+                self.pose_pub.publish(self.pose_twist)
+
             elif self.offset_x < -50:
                 rospy.loginfo("Turn left")
-                self.twist.linear.x = 0.0
-                self.twist.angular.z = 0.05
-                self.cmd_vel_pub.publish(self.twist)
+
+                self.pose_twist.linear.x = 0.0
+                self.pose_twist.angular.z = math.radians(10)
+                self.pose_pub.publish(self.pose_twist)
             else:
                 if self.offset_y > 190:
                     rospy.loginfo("Move backward")
-                    self.twist.linear.x = -0.05
-                    self.twist.angular.z = 0.0
-                    self.cmd_vel_pub.publish(self.twist)
+
+                    self.pose_twist.linear.x = 0.0
+                    self.pose_twist.angular.z = math.radians(5)
+                    self.pose_pub.publish(self.pose_twist)
 
                 elif self.offset_y < 110:
-                    rospy.loginfo("fast:Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
-                    self.twist.linear.x = 0.1
-                    self.twist.angular.z = 0.0
-                    self.cmd_vel_pub.publish(self.twist)
+                    rospy.loginfo(f"快速移动")
+
+                    self.pose_twist.linear.x = 0.4
+                    self.pose_twist.angular.z = math.radians(0)
+                    self.pose_pub.publish(self.pose_twist)
+
 
                 elif self.offset_y < 130:
-                    rospy.loginfo(f"Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
-                    self.twist.linear.x = 0.025
-                    self.twist.angular.z = 0.0
-                    self.cmd_vel_pub.publish(self.twist)
+                    rospy.loginfo(f"慢速移动")
+
+                    self.pose_twist.linear.x = 0.1
+                    self.pose_twist.angular.z = math.radians(0)
+                    self.pose_pub.publish(self.pose_twist)
 
                 else:
                     # 停止机器人运动
-         
+
                     if self.offset_y > 130 and self.area_ratio <0.35:
-                        # 开始进行抓取动作
-                        def adjust_value(value):
-                            if value > 0:
-                                value -= 0.05
-                                if value < 0:
-                                    value = 0.0
-                            else:
-                                value += 0.05
-                                if value > 0:
-                                    value = 0.0
-                            return value
+                        self.pose_twist.linear.x = 0
+                        self.pose_twist.angular.z = math.radians(0)
+                        self.pose_pub.publish(self.pose_twist)
 
-                        while self.twist.linear.x != 0 or self.twist.angular.z != 0:
-                            # self.twist.linear.x = adjust_value(self.twist.linear.x)
-                            # self.twist.angular.z = adjust_value(self.twist.angular.z)
-
-                            self.twist.linear.x = 0
-                            self.twist.angular.z = 0
-
-                            self.cmd_vel_pub.publish(self.twist)
-                            rospy.sleep(0.5)
-
-                        self.joy_msg.buttons[0] = 1
-                        self.joy_msg.buttons[3] = 0
-                        self.joy_pub.publish(self.joy_msg)
-
-                        rospy.sleep(3)
+                        rospy.sleep(2)
                         rospy.loginfo("下蹲")
                         self.pose_twist.linear.z = -0.1
                         self.pose_pub.publish(self.pose_twist)
-                        rospy.sleep(3)
-
+                        rospy.sleep(0.5)
 
                         rospy.loginfo("Start grab")
-
-                        # while True:
-                    
-
                         self.grad_boxes()
 
                         # 休眠1s
-                        rospy.sleep(3)
+                        rospy.sleep(1)
                         rospy.loginfo("上蹲")
                         self.pose_twist.linear.z = 0.1
                         self.pose_pub.publish(self.pose_twist)
-                        rospy.sleep(3)
+                        rospy.sleep(0.5)
 
                         self.robot_moves_back()
 
-
                         rospy.spin()
 
-                    # if self.area_ratio > 0.15:
-                    #     rospy.loginfo("减速前进:area_ratio:)
-                    #     # 面积比小于阈值，慢速前进
-                    #     self.twist.linear.x = 0.025
-                    #     self.cmd_vel_pub.publish(self.twist)
-                    #     pass
-   
     def robot_moves_back(self):
         rospy.loginfo("Move backward")
 
-        
-        self.twist.linear.x = 0.0
-        self.twist.angular.z = 0.1
+        self.pose_twist.linear.x = 0.0
+        self.pose_twist.angular.z = math.radians(20)
+
         rate = rospy.Rate(10)  
         start_time = rospy.Time.now().to_sec()
         
-        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 30:
-            self.cmd_vel_pub.publish(self.twist)
+        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 9:
+            self.pose_pub.publish(self.pose_twist)
             rate.sleep()
-        
-        self.twist.linear.x = 0.1
-        self.twist.angular.z = 0.0
-        # 发布5S
+
+        self.pose_twist.linear.x = 0.4
+        self.pose_twist.angular.z = math.radians(0.0)
         rate = rospy.Rate(10)  # 10Hz
         start_time = rospy.Time.now().to_sec()
         
-        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 10:
-            self.cmd_vel_pub.publish(self.twist)
+        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 5:
+            self.pose_pub.publish(self.pose_twist)
             rate.sleep()
 
-        self.twist.linear.x = -0.0 
-        self.twist.angular.z = 0.0
-        self.cmd_vel_pub.publish(self.twist)
+        self.pose_twist.linear.x = 0.0
+        self.pose_twist.angular.z = math.radians(0.0)
+        self.pose_pub.publish(self.twist)
         pass
 
     def grad_boxes(self):
         # 发送一个抓取请求
         self.is_grad_boxes = True
-        arm_action_name = "roban2_stand_1"
         service_name = 'roban2_arm_action'
-        rospy.wait_for_service(service_name, timeout=10)
-        try:
-            response = self.grab_boxes(arm_action_name)
-        except rospy.ServiceException as e:
-            rospy.logerr(f"Service call failed: {e}")
-            return
-        arm_action_name = "roban2_move_boxes_7"
+
+        # arm_action_name = "roban2_stand_1"
+        # rospy.wait_for_service(service_name, timeout=10)
+        # try:
+        #     response = self.grab_boxes(arm_action_name)
+        # except rospy.ServiceException as e:
+        #     rospy.logerr(f"Service call failed: {e}")
+        #     return
+        arm_action_name = "roban2_move_boxes_9"
         rospy.wait_for_service(service_name, timeout=30)
         try:
             response = self.grab_boxes(arm_action_name)
@@ -355,10 +306,26 @@ class MoveBoxes:
 
     def run(self):
 
-        # self.keyboard_reader()
-        self.keyboard_reader()
-        # rospy.spin()
-        # cv2.destroyAllWindows()
+        rate = rospy.Rate(30)  # 20Hz
+        rospy.loginfo("Reading from keyboard...")
+        rospy.loginfo("use space to enable/disable robot movement. Press Ctrl+C to quit.")
+
+        while not rospy.is_shutdown():
+            key = self.getKey()
+            if key:
+                self.key_pub.publish(key)
+
+            # 将头部转动的角度发布
+            joint_data = [-12,20]
+            self.head_pub.publish(joint_data)
+
+            self.joy_pub.publish(self.joy_msg)
+            self.robot_moves_go()
+
+            if (key == '\x03'):  # Ctrl-C
+                break
+
+            rate.sleep()
 
     def getKey(self):
         """
@@ -376,29 +343,6 @@ class MoveBoxes:
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
         return key
-
-    def keyboard_reader(self):
-
-        rate = rospy.Rate(20)  # 20Hz
-        rospy.loginfo("Reading from keyboard...")
-        rospy.loginfo("use space to enable/disable robot movement. Press Ctrl+C to quit.")
-
-        while not rospy.is_shutdown():
-            key = self.getKey()
-            if key:
-                self.key_pub.publish(key)
-
-
-            joint_data = [-12,20]
-            self.head_pub.publish(joint_data)
-
-            self.joy_pub.publish(self.joy_msg)
-            self.robot_moves_go()
-
-            if (key == '\x03'):  # Ctrl-C
-                break
-
-            rate.sleep()
 
 
 if __name__ == '__main__':
