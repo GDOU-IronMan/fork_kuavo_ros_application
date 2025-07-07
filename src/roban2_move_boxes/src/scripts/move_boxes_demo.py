@@ -285,7 +285,7 @@ class MoveBoxes:
                         # 休眠1s
                         rospy.sleep(1)
                         rospy.loginfo("上蹲")
-                        self.pose_twist.linear.z = 0.10
+                        self.pose_twist.linear.z = 0.0
                         self.pose_pub.publish(self.pose_twist)
                         rospy.sleep(0.5)
 
