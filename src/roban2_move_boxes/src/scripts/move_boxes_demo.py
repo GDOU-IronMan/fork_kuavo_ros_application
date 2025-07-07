@@ -225,13 +225,13 @@ class MoveBoxes:
                 self.cmd_vel_pub.publish(self.twist)
             else:
 
-                if self.offset_y < 80:
+                if self.offset_y < 50:
                     rospy.loginfo(f"fast:Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
                     self.twist.linear.x = 0.2
                     self.twist.angular.z = 0.0
                     self.cmd_vel_pub.publish(self.twist)
 
-                elif self.offset_y < 170:
+                elif self.offset_y < 70:
                     rospy.loginfo(f"Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
                     self.twist.linear.x = 0.1
                     self.twist.angular.z = 0.0
@@ -256,27 +256,23 @@ class MoveBoxes:
                             self.twist.linear.x = adjust_value(self.twist.linear.x)
                             self.twist.angular.z = adjust_value(self.twist.angular.z)
 
-                            # self.twist.linear.x = 0
-                            # self.twist.angular.z = 0
-
                             self.cmd_vel_pub.publish(self.twist)
                             rospy.sleep(0.5)
 
-                        # self.joy_msg.buttons[0] = 0
-                        # self.joy_msg.buttons[3] = 1
-                        # self.joy_pub.publish(self.joy_msg)
+                        self.joy_msg.buttons[0] = 0
+                        self.joy_msg.buttons[3] = 1
+                        self.joy_pub.publish(self.joy_msg)
 
-
-                        # rospy.sleep(1)
+                        rospy.sleep(1)
 
 
                         self.joy_msg.buttons[0] = 1
                         self.joy_msg.buttons[3] = 0
                         self.joy_pub.publish(self.joy_msg)
 
-                        rospy.sleep(3)
+                        rospy.sleep(1)
                         rospy.loginfo("下蹲")
-                        self.pose_twist.linear.z = -0.1
+                        self.pose_twist.linear.z = -0.15
                         self.pose_pub.publish(self.pose_twist)
                         rospy.sleep(0.5)
 
@@ -284,45 +280,45 @@ class MoveBoxes:
 
                         # # while True:
                     
+                        self.grad_boxes()
 
-                        # self.grad_boxes()
+                        # 休眠1s
+                        rospy.sleep(1)
+                        rospy.loginfo("上蹲")
+                        self.pose_twist.linear.z = 0.10
+                        self.pose_pub.publish(self.pose_twist)
+                        rospy.sleep(0.5)
 
-                        # # 休眠1s
-                        # rospy.sleep(3)
-                        # rospy.loginfo("上蹲")
-                        # self.pose_twist.linear.z = 0.1
-                        # self.pose_pub.publish(self.pose_twist)
-                        # rospy.sleep(3)
-
-                        # self.robot_moves_back()
+                        self.robot_moves_back()
 
                         rospy.spin()
 
     def robot_moves_back(self):
         rospy.loginfo("Move backward")
 
-        self.pose_twist.linear.x = 0.0
-        self.pose_twist.angular.z = math.radians(20)
+        rate = rospy.Rate(10)  # 10Hz
 
-        rate = rospy.Rate(10)  
+        self.twist.linear.x = 0.0
+        self.twist.angular.z = math.radians(14)
         start_time = rospy.Time.now().to_sec()
-        
-        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 9:
-            self.pose_pub.publish(self.pose_twist)
+
+
+        while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 13:
+            self.cmd_vel_pub.publish(self.twist)
             rate.sleep()
 
-        self.pose_twist.linear.x = 0.4
-        self.pose_twist.angular.z = math.radians(0.0)
-        rate = rospy.Rate(10)  # 10Hz
+        self.twist.linear.x = 0.2
+        self.twist.angular.z = math.radians(0.0)
+        
         start_time = rospy.Time.now().to_sec()
         
         while not rospy.is_shutdown() and (rospy.Time.now().to_sec() - start_time) < 5:
-            self.pose_pub.publish(self.pose_twist)
+            self.cmd_vel_pub.publish(self.twist)
             rate.sleep()
 
-        self.pose_twist.linear.x = 0.0
-        self.pose_twist.angular.z = math.radians(0.0)
-        self.pose_pub.publish(self.twist)
+        self.twist.linear.x = 0.0
+        self.twist.angular.z = math.radians(0.0)
+        self.cmd_vel_pub.publish(self.twist)
         pass
 
     def grad_boxes(self):
@@ -337,7 +333,7 @@ class MoveBoxes:
         # except rospy.ServiceException as e:
         #     rospy.logerr(f"Service call failed: {e}")
         #     return
-        arm_action_name = "roban2_move_boxes_9"
+        arm_action_name = "roban2_move_boxes_12"
         rospy.wait_for_service(service_name, timeout=30)
         try:
             response = self.grab_boxes(arm_action_name)
