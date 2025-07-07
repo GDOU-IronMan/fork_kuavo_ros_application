@@ -175,82 +175,126 @@ class MoveBoxes:
             if not self.is_enable_move:
                 # 步态切换
                 self.is_enable_move =  True
-                self.pose_twist.linear.x = 0.0
-                self.pose_twist.angular.z = math.radians(0)
-                self.pose_pub.publish(self.pose_twist)
+                self.joy_msg.buttons[0] = 0
+                self.joy_msg.buttons[3] = 1
+                self.joy_pub.publish(self.joy_msg)
+
                 rospy.loginfo("Start moving")
             else:
                 self.is_enable_move = False
-                self.pose_twist.linear.x = 0.0
-                self.pose_twist.angular.z = math.radians(0)
-                self.pose_pub.publish(self.pose_twist)
+                # 步态切换
+                # 获取当前self.twist.linear.x，逐渐减小，最终变为0 ，
+                def adjust_value(value):
+                    if value > 0:
+                        value -= 0.1
+                        if value < 0:
+                            value = 0.0
+                    else:
+                        value += 0.1
+                        if value > 0:
+                            value = 0.0
+                    return value
+
+                while self.twist.linear.x != 0 or self.twist.angular.z != 0:
+                    self.twist.linear.x = adjust_value(self.twist.linear.x)
+                    self.twist.angular.z = adjust_value(self.twist.angular.z)
+
+                    self.cmd_vel_pub.publish(self.twist)
+                    rospy.sleep(0.5)
+
+                self.joy_msg.buttons[0] = 1
+                self.joy_msg.buttons[3] = 0
+                self.joy_pub.publish(self.joy_msg)
+
+
                 rospy.loginfo("Stop moving")
 
     def robot_moves_go(self):
         
         if self.is_enable_move and not self.is_grad_boxes and not self.is_grad_finish:
 
-            if self.offset_x > 50:
+            if self.offset_x > 100:
                 rospy.loginfo("Turn right")
-
-                self.pose_twist.linear.x = 0.0
-                self.pose_twist.angular.z = math.radians(-10)
-                self.pose_pub.publish(self.pose_twist)
-
-            elif self.offset_x < -50:
+                self.twist.linear.x = 0.0
+                self.twist.angular.z = -0.1
+                self.cmd_vel_pub.publish(self.twist)
+            elif self.offset_x < -100:
                 rospy.loginfo("Turn left")
-
-                self.pose_twist.linear.x = 0.0
-                self.pose_twist.angular.z = math.radians(10)
-                self.pose_pub.publish(self.pose_twist)
+                self.twist.linear.x = 0.0
+                self.twist.angular.z = 0.1
+                self.cmd_vel_pub.publish(self.twist)
             else:
-                if self.offset_y > 190:
-                    rospy.loginfo("Move backward")
 
-                    self.pose_twist.linear.x = 0.0
-                    self.pose_twist.angular.z = math.radians(5)
-                    self.pose_pub.publish(self.pose_twist)
+                if self.offset_y < 80:
+                    rospy.loginfo(f"fast:Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
+                    self.twist.linear.x = 0.2
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
 
-                elif self.offset_y < 110:
-                    rospy.loginfo(f"快速移动")
-
-                    self.pose_twist.linear.x = 0.4
-                    self.pose_twist.angular.z = math.radians(0)
-                    self.pose_pub.publish(self.pose_twist)
-
-
-                elif self.offset_y < 130:
-                    rospy.loginfo(f"慢速移动")
-
-                    self.pose_twist.linear.x = 0.1
-                    self.pose_twist.angular.z = math.radians(0)
-                    self.pose_pub.publish(self.pose_twist)
+                elif self.offset_y < 170:
+                    rospy.loginfo(f"Move forward:offset_y:{self.offset_y},area_ratio:{self.area_ratio}")
+                    self.twist.linear.x = 0.1
+                    self.twist.angular.z = 0.0
+                    self.cmd_vel_pub.publish(self.twist)
 
                 else:
                     # 停止机器人运动
+                    if self.area_ratio >0.15 and self.area_ratio <0.35:
+                        # 开始进行抓取动作
+                        def adjust_value(value):
+                            if value > 0:
+                                value -= 0.1
+                                if value < 0:
+                                    value = 0.0
+                            else:
+                                value += 0.1
+                                if value > 0:
+                                    value = 0.0
+                            return value
 
-                    if self.offset_y > 130 and self.area_ratio <0.35:
-                        self.pose_twist.linear.x = 0
-                        self.pose_twist.angular.z = math.radians(0)
-                        self.pose_pub.publish(self.pose_twist)
+                        while self.twist.linear.x != 0 or self.twist.angular.z != 0:
+                            self.twist.linear.x = adjust_value(self.twist.linear.x)
+                            self.twist.angular.z = adjust_value(self.twist.angular.z)
 
-                        rospy.sleep(2)
+                            # self.twist.linear.x = 0
+                            # self.twist.angular.z = 0
+
+                            self.cmd_vel_pub.publish(self.twist)
+                            rospy.sleep(0.5)
+
+                        # self.joy_msg.buttons[0] = 0
+                        # self.joy_msg.buttons[3] = 1
+                        # self.joy_pub.publish(self.joy_msg)
+
+
+                        # rospy.sleep(1)
+
+
+                        self.joy_msg.buttons[0] = 1
+                        self.joy_msg.buttons[3] = 0
+                        self.joy_pub.publish(self.joy_msg)
+
+                        rospy.sleep(3)
                         rospy.loginfo("下蹲")
                         self.pose_twist.linear.z = -0.1
                         self.pose_pub.publish(self.pose_twist)
                         rospy.sleep(0.5)
 
                         rospy.loginfo("Start grab")
-                        self.grad_boxes()
 
-                        # 休眠1s
-                        rospy.sleep(1)
-                        rospy.loginfo("上蹲")
-                        self.pose_twist.linear.z = 0.1
-                        self.pose_pub.publish(self.pose_twist)
-                        rospy.sleep(0.5)
+                        # # while True:
+                    
 
-                        self.robot_moves_back()
+                        # self.grad_boxes()
+
+                        # # 休眠1s
+                        # rospy.sleep(3)
+                        # rospy.loginfo("上蹲")
+                        # self.pose_twist.linear.z = 0.1
+                        # self.pose_pub.publish(self.pose_twist)
+                        # rospy.sleep(3)
+
+                        # self.robot_moves_back()
 
                         rospy.spin()
 
