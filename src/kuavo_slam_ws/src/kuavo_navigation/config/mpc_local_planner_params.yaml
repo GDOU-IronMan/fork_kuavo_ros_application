@@ -54,8 +54,8 @@ MpcLocalPlannerROS:
     objective:
       type: "quadratic_form" # minimum_time requires grid/variable_grid/enable=True and grid/xf_fixed set properly
       quadratic_form:
-        state_weights: [2.5, 2.5, 0.25]
-        control_weights: [0.1, 0.05]
+        state_weights: [2.5, 2.5, 0.5]
+        control_weights: [0.1, 0.075]
         integral_form: False
     terminal_cost:
       type: "quadratic" # can be "none"
@@ -75,7 +75,7 @@ MpcLocalPlannerROS:
     global_plan_overwrite_orientation: true
     global_plan_prune_distance: 1.0
     allow_init_with_backward_motion: False
-    max_global_plan_lookahead_dist: 1.0
+    max_global_plan_lookahead_dist: 2.0
     force_reinit_new_goal_dist: 1.0 
     force_reinit_new_goal_angular: 1.57
     force_reinit_num_steps: 0

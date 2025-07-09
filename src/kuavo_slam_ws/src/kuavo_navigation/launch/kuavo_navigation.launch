@@ -3,10 +3,13 @@
   <arg name="base_local_planner" default="mpc_local_planner" />
   <arg name="map" default="" />
   <arg name="foxglove" default="false"/>
-  <arg name="odom_source" default="robot"/>
-  <arg name="crop_box" default="true"/>
+  <arg name="odom_source" default="lidar"/>
+  <arg name="crop_box" default="false"/>
   <arg name="keep_localization" default="false"/>
   <arg name="rviz" default="true" />
+  <arg name="use_sim_time" default="false"/>
+
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
   
   <!-- 启动 move_base -->
   <node pkg="move_base" type="move_base" name="move_base" output="screen">
@@ -44,4 +47,7 @@
   <group if="$(arg foxglove)">
     <include file="$(find foxglove_bridge)/ros1_foxglove_bridge/launch/foxglove_bridge.launch"/>
   </group>
+  <node pkg="kuavo_navigation" type="record_nav_data.sh" name="record_nav_data" output="screen">
+    <rosparam file="$(find foxglove_bridge)/ros1_foxglove_bridge/config/topic_whilelist.yaml" command="load" />
+  </node>
 </launch>

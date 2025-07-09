@@ -12,11 +12,13 @@ import rospy
 from geometry_msgs.msg import PoseWithCovarianceStamped, Pose, Point, Quaternion
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import PointField
 import numpy as np
 import tf
 import tf.transformations
 from sensor_msgs import point_cloud2
 import argparse
+from kuavo_mapping.srv import SetInitialPose, SetInitialPoseResponse
 
 global_map = None
 initialized = False
@@ -263,6 +265,37 @@ def thread_localization():
         global_localization(T_map_to_odom)
 
 
+def handle_set_initialpose_service(req):
+    """处理设置初始位姿的服务请求"""
+    global initialized
+    
+    try:
+        # 将PoseWithCovarianceStamped转换为变换矩阵
+        initial_pose = pose_to_mat(req.initial_pose)
+        
+        # allow initialization many times
+        if cur_scan is not None:
+            result = global_localization(initial_pose)
+            if result:
+                rospy.loginfo("Initialized successfully")
+                initialized = True
+                return SetInitialPoseResponse(True, "Initialized successfully")
+            else:
+                rospy.logwarn("Failed to initialize")
+                return SetInitialPoseResponse(False, "Failed to initialize") 
+        
+    except Exception as e:
+        rospy.logwarn(f"Failed to set initial pose: {str(e)}")
+        return SetInitialPoseResponse(False, f"Failed to set initial pose: {str(e)}")
+
+def handle_initialpose_callback(pose_msg):
+    global initialized, cur_scan
+    initial_pose = pose_to_mat(pose_msg)
+    if cur_scan:
+        initialized = global_localization(initial_pose)
+    else:
+        rospy.logwarn('First scan not received!!!!!')
+
 if __name__ == '__main__':
     args, unknown = parse_args()
     keep_localization = args.keep_localization
@@ -302,6 +335,10 @@ if __name__ == '__main__':
 
     rospy.Subscriber('/cloud_registered', PointCloud2, cb_save_cur_scan, queue_size=1)
     rospy.Subscriber(odom_topic, Odometry, cb_save_cur_odom, queue_size=1)
+    rospy.Subscriber('/initialpose', PoseWithCovarianceStamped, handle_initialpose_callback, queue_size=1)
+
+    # 添加初始位姿服务
+    initialpose_service = rospy.Service('set_initialpose', SetInitialPose, handle_set_initialpose_service)
 
     # 初始化全局地图
     rospy.logwarn('Waiting for global map......')
@@ -310,16 +347,10 @@ if __name__ == '__main__':
     tf_publisher_thread.start()
 
     # 初始化
-    while not initialized:
-        rospy.logwarn('Waiting for initial pose....')
-
+    while not initialized and not rospy.is_shutdown():
         # 等待初始位姿
-        pose_msg = rospy.wait_for_message('/initialpose', PoseWithCovarianceStamped)
-        initial_pose = pose_to_mat(pose_msg)
-        if cur_scan:
-            initialized = global_localization(initial_pose)
-        else:
-            rospy.logwarn('First scan not received!!!!!')
+        rospy.logwarn('Waiting for initial pose....')
+        rospy.sleep(1)
 
     rospy.loginfo('')
     rospy.loginfo('Initialize successfully!!!!!!')

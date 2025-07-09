@@ -9,6 +9,7 @@
 - [导航控制接口](#导航控制接口)
 - [地图管理服务](#地图管理服务)
 - [任务点管理服务](#任务点管理服务)
+- [全局定位服务](#全局定位服务)
 - [状态监控话题](#状态监控话题)
 
 ---
@@ -351,25 +352,34 @@ rosservice call /navigate_to_task_point "task_name: 'home_position'"
 
 ---
 
+## 全局定位服务
+
 ### `/initialpose_with_taskpoint`
 
-**话题类型**: `std_msgs/String`
+**服务类型**: `kuavo_mapping/InitialPoseWithTaskPoint`
 
 **功能描述**: 基于任务点的全局定位
 
-**字段说明**:
+**请求参数**:
 
 | 字段名称 | 数据类型 | 含义 |
 |----------|----------|------|
-| `data` | `string` | 任务点名称 |
+| `task_point_name` | `string` | 任务点名称 |
 
-**使用方式**: 接收任务点名称字符串，根据任务点名称查找对应的任务点位置，自动将任务点位置转发到 `/initialpose` 话题进行全局定位
+**响应参数**:
+
+| 字段名称 | 数据类型 | 含义 |
+|----------|----------|------|
+| `success` | `bool` | 操作成功状态 |
+| `message` | `string` | 状态信息 |
+
+**使用方式**: 接收任务点名称，根据任务点名称查找对应的任务点位置，自动调用 `set_initialpose` 服务进行全局定位
 
 **使用示例**:
 
 ```bash
 # 通过任务点名称进行定位
-rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
+rosservice call /initialpose_with_taskpoint "task_point_name: 'task1'"
 ```
 
 ---
@@ -397,6 +407,13 @@ rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
 - 使用 `use_robot_current_pose=true` 时，确保机器人位置准确
 - 删除任务点操作不可恢复，请谨慎操作
 
+### 全局定位服务
+
+- `initialpose_with_taskpoint` 服务由 `map_manager` 节点提供，用于通过任务点名称设置初始位姿
+- `set_initialpose` 服务由 `global_localization` 节点提供，用于直接设置初始位姿
+- 服务调用流程：`initialpose_with_taskpoint` → `map_manager` 查找任务点 → 调用 `set_initialpose` → `global_localization` 处理定位
+- 服务调用是同步的，会等待操作完成才返回结果
+
 ---
 
 ## 故障排除
@@ -409,3 +426,11 @@ rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
 4. **定位失败**: 确保全局定位已完成，检查TF变换是否正确
 5. **任务点操作失败**: 检查 Map Manager 是否正常运行，数据库权限是否正确
 6. **地图切换后无法定位**: 切换地图后需要重新进行全局定位，如果之前已经设置过 initial pose，可能需要重启导航节点
+7. **initialpose_with_taskpoint 服务调用失败**: 
+   - 检查任务点名称是否存在
+   - 确保 `map_manager` 节点正常运行
+   - 检查 `global_localization` 节点是否启动并提供 `set_initialpose` 服务
+8. **set_initialpose 服务调用失败**:
+   - 确保 `global_localization` 节点正常运行
+   - 检查位姿数据格式是否正确
+   - 确保坐标系设置正确（通常为 "map"）

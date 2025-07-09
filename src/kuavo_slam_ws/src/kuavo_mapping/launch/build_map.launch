@@ -13,7 +13,7 @@
   <arg name="sensor_model/min_range" default="1.5" />
   <arg name="sensor_model/max_range" default="10.0" />
   
-  <arg name="crop_box" default="true" />
+  <arg name="crop_box" default="false" />
 
   <arg name="foxglove" default="false" />
 
