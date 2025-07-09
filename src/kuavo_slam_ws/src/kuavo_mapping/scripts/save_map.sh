@@ -40,21 +40,30 @@ fi
 pcd_filepath=$(rospack find fast_lio)/PCD/scans.pcd
 
 # 等待 PCD 文件生成（最多等待30秒）
-echo "⏳ 等待 PCD 文件生成...， 请 Control + C 结束 build_map.launch"
+echo "⏳ 等待 PCD 文件生成..."
 timeout=30
 while [ ! -f "$pcd_filepath" ] && [ $timeout -gt 0 ]; do
     sleep 1
     timeout=$((timeout-1))
     echo -n "."
+    
+    # 检查并杀死 laserMapping 节点
+    if pgrep -f "laserMapping" > /dev/null; then
+        echo ""
+        echo "🔍 检测到建图节点正在运行，正在发送 SIGINT 信号... 停止建图"
+        pkill -SIGINT -f "laserMapping"
+        sleep 2
+        echo "✅ 建图节点已收到 SIGINT 信号"
+    fi
 done
 echo ""
 
 # 检查 PCD 文件是否存在并复制
 if [ -f "$pcd_filepath" ]; then
-    cp "$pcd_filepath" ~/pcd/temp_map_"$timestamp".pcd
+    cp "$pcd_filepath" ~/maps/temp_map_"$timestamp".pcd
     sleep 1
-    rosrun kuavo_mapping modify_pcd.py --pcd ~/pcd/temp_map_$timestamp.pcd --output_file ~/pcd/map_$timestamp.pcd
-    echo "✅ PCD 文件已保存到 ~/pcd/map_$timestamp.pcd"
+    rosrun kuavo_mapping downsample_pcd.py --pcd ~/maps/temp_map_$timestamp.pcd --output_file ~/maps/map_$timestamp.pcd
+    echo "✅ PCD 文件已保存到 ~/maps/map_$timestamp.pcd"
 else
     echo "❌ PCD 文件不存在: $pcd_filepath"
     echo "⚠️ 请确保地图构建完成后再运行此脚本"

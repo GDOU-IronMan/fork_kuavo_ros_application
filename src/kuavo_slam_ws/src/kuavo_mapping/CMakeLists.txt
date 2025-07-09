@@ -64,6 +64,8 @@ add_service_files(
   GetAllMaps.srv
   TaskPointOperation.srv
   NavigateToTaskPoint.srv
+  InitialPoseWithTaskPoint.srv
+  SetInitialPose.srv
 )
 
 ## Generate actions in the 'action' folder

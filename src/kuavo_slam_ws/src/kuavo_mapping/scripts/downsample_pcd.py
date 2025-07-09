@@ -5,7 +5,7 @@ import numpy as np
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--pcd", type=str, default="", help="PCD file path")
-parser.add_argument("--voxel_size", type=float, default=0.05, help="Voxel size")
+parser.add_argument("--voxel_size", type=float, default=0.2, help="Voxel size")
 parser.add_argument("--output_file", type=str, default="", help="Output file")
 parser.add_argument("--z_min", type=float, default=-0.5, help="Minimum height")
 parser.add_argument("--z_max", type=float, default=0.5, help="Maximum height")

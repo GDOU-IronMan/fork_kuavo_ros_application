@@ -13,7 +13,7 @@
 - **Map Manager** - 地图和任务点管理服务
 - **Foxglove Bridge** - 可视化桥接工具
 
-API 文档：[API](doc/API.md)
+**API 文档：[API](doc/API.md)**
 
 ## 快速开始
 
@@ -34,7 +34,7 @@ roslaunch kuavo_mapping build_map.launch
 - `pointcloud_min_z` / `pointcloud_max_z`: 点云Z轴过滤范围（默认：-0.5 到 0.5）
 - `occupancy_min_z` / `occupancy_max_z`: 占用栅格Z轴范围（默认：-0.5 到 0.5）
 - `sensor_model/min_range` / `sensor_model/max_range`: 传感器有效范围（默认：0.5 到 10.0米
-- `crop_box`: 是否启用点云裁剪（默认：true）
+- `crop_box`: 是否启用点云裁剪（默认：false）
 - `foxglove`: 是否启动Foxglove可视化（默认：false）
 
 #### 启动的节点：
@@ -107,15 +107,8 @@ rosrun kuavo_mapping save_map.sh
 
 该脚本会：
 
-- 保存2D栅格地图到 `~/maps/` 目录
-- 复制并处理PCD文件到 `~/pcd/` 目录
+- 保存2D栅格地图和3D点云地图到 `~/maps/` 目录
 - 使用时间戳命名文件
-
-**重要提示**：
-
-- 运行保存脚本后，脚本会等待PCD文件生成
-- 在脚本等待期间，请按 `Ctrl+C` 停止 `build_map.launch` 进程
-- 如果30秒内PCD文件未生成，脚本会提示错误
 
 ### 3. 地图编辑
 
@@ -124,7 +117,7 @@ rosrun kuavo_mapping save_map.sh
 #### 启动地图编辑器
 
 ```bash
-cd ros_map_editor
+cd <kuavo_ros_application>/src/kuavo_slam_ws/src/ros_map_editor
 python MapEditor.py ~/maps/map_YYYY-MM-DD_HH-MM-SS
 ```
 
@@ -213,19 +206,25 @@ roslaunch kuavo_navigation kuavo_navigation.launch map:=map_YYYY-MM-DD_HH-MM-SS
 
 #### 主要参数说明：
 
-- `base_local_planner`: 局部路径规划器（dwa_local_planner 或 mpc_local_planner）
+- `base_local_planner`: 局部路径规划器（dwa_local_planner 或 mpc_local_planner, 默认位为 mpc_local_planner）
 - `map`: 地图文件路径
-- `foxglove`: 是否启动Foxglove可视化（默认：true）
-- `sim`: 是否为仿真模式（默认：true）
-- `crop_box`: 是否启用点云裁剪（默认：true）
+- `foxglove`: 是否启动 Foxglove 桥接（默认：false）
+- `odom_source`: 里程计来源（默认：lidar）
+  - `robot`: 使用机器人里程计
+  - `lidar`: 使用激光雷达里程计
+- `crop_box`: 是否启用点云裁剪（默认：false）
+
+
+- **odom_source:=robot**: 使用 机器人 IMU 的状态估计里程计，并且使用 `base_link` 作为机器人基座坐标系
+- **odom_source:=lidar**: 使用 激光雷达里程计，并且使用 `lio_base_link` 作为机器人基座坐标系
+
 
 #### 启动的节点：
 
 1. **move_base** - 导航核心节点
 2. **global_localization** - 全局定位节点
-3. **lio_base_link_tf_pub** - 坐标系发布
-4. **load_map** - 地图加载
-5. **map_manager** - 地图和任务点管理服务
+3. **load_map** - 地图加载
+4. **map_manager** - 地图和任务点管理服务
 
 #### 全局定位
 
@@ -245,13 +244,14 @@ roslaunch kuavo_navigation kuavo_navigation.launch map:=map_YYYY-MM-DD_HH-MM-SS
 
 **方法3：基于任务点的定位**
 使用 `/initialpose_with_taskpoint` 话题，通过任务点名称进行定位：
+
 - 系统会根据任务点名称查找对应的任务点位置
 - 自动将任务点位置转发到 `/initialpose` 话题进行全局定位
 - 适用于已知任务点位置的快速定位
 
 ```bash
 # 通过任务点名称进行定位（只需要传任务点名称）
-rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
+rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'task1'"
 ```
 
 #### 导航控制方法
@@ -266,7 +266,7 @@ rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
 
 3. **使用服务调用导航到任务点**：
    ```bash
-   rosservice call /navigate_to_task_point "task_name: 'home_position'"
+   rosservice call /navigate_to_task_point "task_name: 'task1'"
    ```
 
 
@@ -310,15 +310,53 @@ rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
   - 输入：`string task_name` - 任务点名称
   - 输出：`bool success` - 导航启动状态，`string message` - 状态信息
 
-**3. 话题订阅服务**
-- **/initialpose_with_taskpoint** (`std_msgs/String`)
-  - 功能：基于任务点的全局定位
-  - 接收任务点名称字符串
-  - 根据任务点名称查找对应的任务点位置
-  - 自动将任务点位置转发到 `/initialpose` 话题进行全局定位
-  - 适用于快速定位到已知任务点位置
-
 任务点会发布 `/task_points_markers` 话题，便于可视化。
+
+### 5. 数据回放与分析
+
+kuavo_navigation 集成了rosbag的录制和回放功能，在导航过程中，会自动录制导航数据到 `~/maps/` 目录下，并生成一个 `.bag` 文件。
+
+#### 回放导航数据
+
+使用系统提供的回放启动文件进行数据回放：
+
+```bash
+roslaunch kuavo_navigation replay_navigation.launch bag_file:=20250703_060014.bag
+```
+
+#### 回放参数说明
+
+- `bag_file`: rosbag文件名（位于 `~/maps/` 目录下）
+
+#### 回放功能特性
+
+1. **时间同步**: 自动发布时钟信息，确保所有节点使用统一的时间基准
+2. **可视化**: 集成RViz显示，支持地图、点云、轨迹等可视化
+3. **播放控制**: 支持暂停、继续、速度调节等播放控制
+4. **数据完整性**: 保持原始数据的完整性和时序关系
+
+#### 回放应用场景
+
+**1. 导航性能分析**
+- 分析路径规划效果
+- 评估定位精度
+- 检查避障行为
+
+**2. 问题调试**
+- 重现导航异常
+- 分析传感器数据
+- 验证算法改进效果
+
+**3. 系统验证**
+- 验证参数调优效果
+- 测试新功能
+- 性能基准测试
+
+#### 回放注意事项
+
+1. **文件路径**: 确保rosbag文件位于 `~/maps/` 目录下
+2. **资源占用**: 回放大量数据时注意系统资源使用情况
+3. **数据兼容性**: 确保回放的数据与当前系统版本兼容
 
 ## 配置说明
 
@@ -328,11 +366,6 @@ rostopic pub /initialpose_with_taskpoint std_msgs/String "data: 'home_position'"
 
 - 点云过滤参数在 `kuavo_mapping/config/mid360_filter.yaml`
 - 导航参数在 `kuavo_navigation/config/` 目录下
-
-### 坐标系说明
-
-- **仿真模式**: 使用 `base_link` 作为机器人基座坐标系
-- **实机模式**: 使用 `lio_base_link` 作为机器人基座坐标系
 
 ## 文件结构
 
@@ -350,7 +383,8 @@ kuavo_slam_ws/
 │   │       └── mid360_filter.yaml    # 传感器过滤配置
 │   ├── kuavo_navigation/
 │   │   ├── launch/
-│   │   │   └── kuavo_navigation.launch  # 导航启动文件
+│   │   │   ├── kuavo_navigation.launch  # 导航启动文件
+│   │   │   └── replay_navigation.launch # 数据回放启动文件
 │   │   └── config/                   # 导航配置文件
 │   └── ros_map_editor/               # 地图编辑器
 │       ├── MapEditor.py              # 主程序文件

@@ -70,14 +70,15 @@ class MapEditor(QtWidgets.QMainWindow):
 
     def eventFilter(self, source, event):
         if event.type() == QtCore.QEvent.MouseMove and source is self.ui.graphicsView.viewport() and event.buttons() == QtCore.Qt.LeftButton:
-            pos = event.pos()
-            x = pos.x() + self.ui.graphicsView.horizontalScrollBar().value()
-            y = pos.y() + self.ui.graphicsView.verticalScrollBar().value()
-            x = math.floor(x / self.pixels_per_cell)
-            y = math.floor(y / self.pixels_per_cell)
+            # 使用mapToScene来获取正确的场景坐标
+            scene_pos = self.ui.graphicsView.mapToScene(event.pos())
+            x = math.floor(scene_pos.x() / self.pixels_per_cell)
+            y = math.floor(scene_pos.y() / self.pixels_per_cell)
             
-            # 使用笔触大小绘制
-            self.paintWithBrush(x, y)
+            # 检查边界
+            if 0 <= x < self.map_width_cells and 0 <= y < self.map_height_cells:
+                # 使用笔触大小绘制
+                self.paintWithBrush(x, y)
         return super(MapEditor, self).eventFilter(source, event)
 
 
@@ -174,11 +175,14 @@ class MapEditor(QtWidgets.QMainWindow):
 
     def mapClick(self, event):
         # get current model value
-        x = math.floor(event.scenePos().x() / self.pixels_per_cell)
-        y = math.floor(event.scenePos().y() / self.pixels_per_cell)
+        scene_pos = event.scenePos()
+        x = math.floor(scene_pos.x() / self.pixels_per_cell)
+        y = math.floor(scene_pos.y() / self.pixels_per_cell)
         
-        # 使用笔触大小绘制
-        self.paintWithBrush(x, y)
+        # 检查边界
+        if 0 <= x < self.map_width_cells and 0 <= y < self.map_height_cells:
+            # 使用笔触大小绘制
+            self.paintWithBrush(x, y)
 
     def paintWithBrush(self, center_x, center_y):
         """使用指定大小的笔触绘制"""
