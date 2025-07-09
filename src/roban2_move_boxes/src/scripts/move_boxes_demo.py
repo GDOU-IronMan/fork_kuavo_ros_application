@@ -283,7 +283,7 @@ class MoveBoxes:
                         self.grad_boxes()
 
                         # 休眠1s
-                        rospy.sleep(1)
+                        # rospy.sleep(1)
                         rospy.loginfo("上蹲")
                         self.pose_twist.linear.z = 0.0
                         self.pose_pub.publish(self.pose_twist)
@@ -333,8 +333,8 @@ class MoveBoxes:
         # except rospy.ServiceException as e:
         #     rospy.logerr(f"Service call failed: {e}")
         #     return
-        arm_action_name = "roban2_move_boxes_12"
-        rospy.wait_for_service(service_name, timeout=30)
+        arm_action_name = "roban2_move_boxes"
+        rospy.wait_for_service(service_name, timeout=5)
         try:
             response = self.grab_boxes(arm_action_name)
         except rospy.ServiceException as e:
