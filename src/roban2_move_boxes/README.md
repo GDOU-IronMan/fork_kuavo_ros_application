@@ -8,8 +8,34 @@
 4. 当机器人移动到合适位置时执行抓取动作
 5. 支持键盘控制（空格键启停机器人运动）
 
-## 1. 程序启动：  
+## roban2_move_boxes 包的目录结构
+```commandline
+roban2_move_boxes/
+├── CMakeLists.txt                  # 构建配置文件
+├── package.xml                     # ROS包元信息文件
+├── model                           # 模型文件（YOLO）
+│   └── best.pt                     # 训练好的箱子模型权重
+│   └── yolov8n.pt                  # YOLO训练好的模型权重
+├── launch                          # 启动文件目录
+│   └── get_boxes_image.launch      # 用于启动获取箱子图片功能的launch文件
+│   └── roban_move_boxes.launch     # 用于启动move_boxes功能的launch文件
+│   └── yolo_auto_annotation.launch # 用于启动自动标注功能的launch文件
+├── src                             # 源码目录
+│   └── scripts                     # 可执行脚本目录
+│       └── generate_yolo_dataset.py# 将标注好的图像转成YOLO数据集
+│       └── get_boxes_image.py      # 通过相机获取图像并保存到指定文件夹
+│       └── move_boxes_demo.py      # 主程序，机器人自动移动与抓取逻辑
+│       └── yolo_auto_annotation.py # 通过训练好的箱子模型对相似的箱子进行自动标注
+│       └── yolo_train.py           # 使用YOLO训练模型对图像进行训练
+└── README.md                       # 包说明文档
 ```
+
+
+
+## 1. 主程序启动：  
+```
+cd ~/kuavo_ros_application
+catkin build roban2_move_boxes kuavo_msgs
 source devel/setup.bash
 roslaunch roban_move_boxes roban_move_boxes.launch
 ```
@@ -32,9 +58,7 @@ pip install ultralytics
 
 
 ### 2. 数据标注
-  - 在终端运行 
-  ```pip install labelimg```
-  - 安装成功后 ，终端运行 `labelimg`
+  - 在终端运行 `labelimg`
   ![img_1.png](doc_resource/img_1.png)
   - labelimg 的使用
     1. 点击`打开目录`，选择上一步中图像保存的目录
@@ -95,86 +119,66 @@ python3 yolo_auto_annotation.py --model_name best.pt --base_dir my_dataset --yol
    3. 使用 `generate_yolo_dataset.py` 脚本生成 yolo 数据集。 
    4. 对生成的数据使用`yolo_train.py `进行训练。
 
-  
-## 案例流程：
-
-### 话题：
-
-1.`/camera/color/image_raw`:
 
 
-### 服务：
-`/roban2_arm_action`:
+## move_boxes_demo.py 说明文档
 
-### 箱子的位置及面积大小：
-使用 yolo 检测出箱子的位置，并计算出箱子的 x 坐标与图像中心 x 坐标的差值，以及 y 坐标与图像中心 y 坐标的差值。  
-使用检测框的中文箱子的大小。
+以下是 `roban2_move_boxes` 节点中涉及的 **ROS 话题（Topics）** 和 **服务（Services）** ：
+
+---
+
+## 📡 ROS 话题（Topics）
+
+| 话题名称 | 消息类型 | 发布者/订阅者 | 功能说明 |
+|-|-----------|----------------|----------|
+| `/joy` | `sensor_msgs/Joy` | Publisher | 发布 Joy 控制器状态，用于控制机器人步态切换。 |
+| `/key_pressed` | `std_msgs/String` | Publisher / Subscriber | 用于发布和订阅键盘按键事件（如空格键触发抓取）。 |
+| `/camera/color/image_raw` | `sensor_msgs/Image` | Subscriber | 订阅原始 RGB 图像数据，用于目标检测与视觉导航。 |
+| `/camera/color/image_processed` | `sensor_msgs/Image` | Publisher | 发布处理后的图像（绘制了检测框、偏移信息等）。 |
+| `/robot_head_motion_data` | `kuavo_msgs/robotHeadMotionData` | Publisher | 控制机器人头部转动角度。 |
+| `/cmd_pose` | `geometry_msgs/Twist` | Publisher | 控制机器人下蹲和站立动作（通过 z 方向线速度）。 |
+| `/cmd_vel` | `geometry_msgs/Twist` | Publisher | 控制机器人底盘运动（线速度和角速度）。 |
+
+---
+
+## ⚙️ ROS 服务（Services）
+
+| 服务名称 | 服务类型 | 调用方 | 功能说明 |
+|----------|-----------|--------|----------|
+| `/roban2_arm_action` | `kuavo_msgs/Roban2ArmAction` | Client (`self.grab_boxes`) | 调用机械臂执行抓取动作，返回抓取结果状态。 |
+
+---
+
+## ✅ 总结
+
+### 🧠 功能逻辑
+- **手动控制**：
+  - 空格键切换移动模式（启动/停止）；
+  - Ctrl+C 退出程序。
+- **图像识别**：订阅 `/camera/color/image_raw`，使用 YOLO 检测箱子并计算其在图像中的位置。
+- **自主移动**：
+  - 根据箱子的偏移量调整机器人的方向和速度；
+  - 当箱子靠近时减速直至停止，并准备抓取。
+- **抓取流程**：
+  - 停止机器人运动；
+  - 下蹲；
+  - 调用 `/roban2_arm_action` 抓取箱子；
+  - 站起；
+  - 返回
+
+---
+
+## 📌 注意事项
+
+1. **依赖项检查**：
+   - 确保 `/roban2_arm_action` 服务可用；
+   - 确保摄像头节点已启动且 `/camera/color/image_raw` 正常发布图像；启动摄像头：`roslaunch realsense2_camera rs_camera.launch`
+   - 确保 [model/best.pt]存在且路径正确。
+   - 需要在上位机仓库中运行 `roslaunch roban2_move_boxes roban2_move_boxes.launch ` 启动执行搬箱子动作的程序。
 
 
-### 机器人移动策略
-箱子中心的 x 坐标与图像中心的 x 差值 offset_x<-50：设置 twist.angular.z = 0.1，机器人身体右转。  
-箱子中心的 x 坐标与图像中心的 x 差值 offset_x>50：设置 twist.angular.z = -0.1，机器人身体左转。  
-在箱子中心的 x 坐标与图像中心的 x 差值 -50<offset_x<50 的情况下:  
-    箱子中心的 y 坐标与图像中心的 y 差值 offset_y<-50：设置 twist.linear.x=0.4，机器人向前移动。  
-    箱子中心的 y 坐标与图像中心的 y 差值 offset_y>10：设置 twist.linear.x=-0.4，机器人向后移动。  
-    箱子中心的 y 坐标与图像中心的 y 差值 -50<offset_y<10：设置 twist.linear.x=0.0，twist.angular.z = 0.0 ，机器人停止移动，改为站立状态。
-
-
-## 节点说明
-### 发布的话题
-- `/joy` (Joy): 手柄控制消息
-- `/cmd_vel` (Twist): 机器人速度控制
-- `/camera/color/image_processed` (Image): 处理后的图像
-- `/key_pressed` (String): 按键消息
-
-### 订阅的话题
-- `/camera/color/image_raw` (Image): 原始相机图像
-- `/key_pressed` (String): 按键消息
-
-### 调用的服务
-- `/roban2_arm_action` (Roban2ArmAction): 执行机械臂动作
-
-## 使用流程
-1. **启动节点**：
-   `rosrun roban2_move_boxes move_boxes_demo.py`
-2. **键盘控制**：
-   - 按**空格键**：启停机器人运动
-     - 第一次按空格：进入运动模式（机器人开始移动）
-     - 第二次按空格：退出运动模式（机器人停止）
-
-3. **自动抓取逻辑**：
-   - 机器人会自动检测图像中的箱子
-   - 当检测到箱子时：
-     - 如果水平偏移 > 100像素：转向调整
-     - 如果垂直偏移 > 50像素：前后移动调整
-     - 当箱子居中（偏移<50像素）且面积比例 > 30% 时，执行抓取动作
-
-## 重要参数
-- `conf=0.90`: YOLO检测置信度阈值
-- `classes=[0]`: 只检测类别0（箱子）
-- 运动控制参数：
-  - 转向速度：±0.2 rad/s
-  - 前进/后退速度：±0.4 m/s
-  - 接近速度：0.1 m/s（当面积比例>15%但<30%时）
-
-## 文件结构
-- 模型路径：roban2_move_boxes/model/best.pt
-- 主脚本：roban2_move_boxes/src/scripts/move_boxes_demo.py
-
-## 注意事项
-1. 确保相机话题`/camera/color/image_raw`已发布
-2. 确保机械臂服务`/roban2_arm_action`可用
-3. 首次运行时需要下载YOLO模型
-4. 抓取动作名称：
-   - `roban2_stand`: 站立准备
-   - `roban2_move_boxes_2`: 抓取箱子动作
-
-## 运行示例
-`rosrun roban2_move_boxes move_boxes_demo.py`
-按空格键开始任务，机器人将自动寻找并抓取箱子。
-
-## 
-```commandline
-catkin build roban2_move_boxes kuavo_msgs
-
-```
+2. **调试工具**：
+   - 使用 `rqt_image_view` 查看 `/camera/color/image_processed`；
+   - 使用 `rostopic echo /key_pressed` 监听按键事件；
+   - 使用 `rviz` 查看 `/cmd_vel` 对应的运动轨迹。
+---
