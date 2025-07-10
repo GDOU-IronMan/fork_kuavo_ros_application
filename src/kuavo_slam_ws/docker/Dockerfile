@@ -73,49 +73,13 @@ RUN rm -rf fish_install.yaml \
     && rm -rf /var/lib/apt/lists/*  /tmp/* /var/tmp/* \
     && apt clean && apt autoclean 
 
-##### kuavo
-RUN apt-get update -y && apt-get install libeigen3-dev libboost-all-dev -y \
-    && apt-get install libyaml-cpp-dev libtinyxml2-dev -y \
-    && apt-get install libncurses5-dev libncursesw5-dev -y \
-    && apt-get install libmodbus-dev -y \
-    && apt-get install libprotobuf-c-dev  -y \ 
-    && apt-get install -y libbullet-dev \
-    && apt-get install -y libsdl1.2-dev \
-    && apt-get install -y libsdl-image1.2-dev \
-    && apt-get install libwebsocketpp-dev -y \
-    && apt-get install nlohmann-json3-dev -y \
-    && apt-get install libasio-dev -y \
-    && apt-get install liblcm-dev libgflags-dev libgoogle-glog-dev liblmdb-dev -y \
-    && apt-get install libgflags-dev libgoogle-glog-dev liblmdb-dev -y 
-    
-# lcm lib
-RUN apt-get update -y && apt-get install build-essential libglib2.0-dev git cmake -y \
-    && git clone https://github.com/lcm-proj/lcm.git \
-    && sed -i '/find_package(GLib2 REQUIRED)/a find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter Development)' lcm/CMakeLists.txt \
-    && cd lcm \
-    && mkdir build && cd build  \
-    && cmake .. \
-    && make -j$(nproc) \
-    && make install
-RUN ln -sf /usr/lib/x86_64-linux-gnu/liblcm.so  /usr/local/lib/liblcm.so
-# drake
-RUN apt-get update -y && apt-get install --no-install-recommends ca-certificates gnupg lsb-release wget -y \
-    && wget -qO- https://drake-apt.csail.mit.edu/drake.asc | gpg --dearmor - | tee /etc/apt/trusted.gpg.d/drake.gpg >/dev/null \
-    && echo "deb [arch=amd64] https://drake-apt.csail.mit.edu/$(lsb_release -cs) $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/drake.list >/dev/null \
-    && apt-get update -y \
-    && apt-get install --no-install-recommends drake-dev=1.19.0-1 -y \
-    && echo 'export PATH="/opt/drake/bin${PATH:+:${PATH}}"' >> /root/.zshrc \
-    && echo "export PYTHONPATH=\"/opt/drake/lib/python\$(python3 -c 'import sys; print(\"{0}.{1}\".format(*sys.version_info))')/site-packages\${PYTHONPATH:+:\${PYTHONPATH}}\"" >> /root/.zshrc \
-    && echo 'export PATH="/opt/drake/bin${PATH:+:${PATH}}"' >> /root/.bashrc \
-    && echo "export PYTHONPATH=\"/opt/drake/lib/python\$(python3 -c 'import sys; print(\"{0}.{1}\".format(*sys.version_info))')/site-packages\${PYTHONPATH:+:\${PYTHONPATH}}\"" >> /root/.bashrc
-
+# corbo_core 
 RUN git clone -b master https://github.com/rst-tu-dortmund/control_box_rst.git
 RUN cd control_box_rst \
     && mkdir build && cd build \
     && cmake .. \
     && make -j8 -l8 \
     && make install
-
 
 ENV LANG C.UTF-8
 ENV LC_ALL C.UTF-8
@@ -156,6 +120,12 @@ RUN apt-get update -y \
     && rm -rf /var/lib/apt/lists/*
 
 # 安装 Python3 及相关依赖（包含build_kuavo_slam_ws.sh中的依赖）
+RUN mkdir -p ~/.pip && \
+    echo '[global]' > ~/.pip/pip.conf && \
+    echo 'index-url = https://mirrors.aliyun.com/pypi/simple/' >> ~/.pip/pip.conf && \
+    echo 'trusted-host = mirrors.aliyun.com' >> ~/.pip/pip.conf && \
+    echo 'disable-pip-version-check = true' >> ~/.pip/pip.conf
+
 RUN apt-get update -y \
     && apt-get install -y python3-pip python3-yaml python3-distro python3-tk \
     && pip3 install --upgrade pip \
