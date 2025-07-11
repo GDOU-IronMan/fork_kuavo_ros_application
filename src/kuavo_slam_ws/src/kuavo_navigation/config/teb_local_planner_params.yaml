@@ -24,7 +24,7 @@ TebLocalPlannerROS:
     is_footprint_dynamic: False
   
   xy_goal_tolerance: 0.05
-  yaw_goal_tolerance: 0.17
+  yaw_goal_tolerance: 0.3
 
   min_obstacle_dist: 0.2
   include_costmap_obstacles: True
