@@ -352,9 +352,14 @@ if __name__ == '__main__':
         rospy.logwarn('Waiting for initial pose....')
         rospy.sleep(1)
 
-    rospy.loginfo('')
-    rospy.loginfo('Initialize successfully!!!!!!')
-    rospy.loginfo('')
+    if initialized:
+        rospy.loginfo('Initial pose received!!!!!!')
+        rospy.loginfo('')
+        rospy.loginfo('Initialize successfully!!!!!!')
+        rospy.loginfo('')
+    else:
+        rospy.logwarn('Initial pose not received!!!!!!')
+
     if keep_localization:
         localization_thread = threading.Thread(target=thread_localization)
         localization_thread.start()
