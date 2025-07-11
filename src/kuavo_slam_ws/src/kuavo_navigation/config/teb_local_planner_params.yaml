@@ -3,15 +3,15 @@ TebLocalPlannerROS:
   odom_topic: odom
     
   max_vel_x: 0.6
-  max_vel_x_backwards: 0.0
+  max_vel_x_backwards: 0.2
   max_vel_theta: 0.6
   min_vel_theta: -0.6
-  acc_lim_x: 0.1
+  acc_lim_x: 0.2
   dec_lim_x: 0.3
   acc_lim_theta: 0.3
   
   teb_autosize: true
-  dt_ref: 0.5
+  dt_ref: 0.3
   dt_hysteresis: 0.2
   global_plan_overwrite_orientation: true
   max_global_plan_lookahead_dist: 2.0
@@ -35,8 +35,8 @@ TebLocalPlannerROS:
   penalty_epsilon: 0.05
   weight_max_vel_x: 2
   weight_max_vel_theta: 1
-  weight_acc_lim_x: 1
-  weight_acc_lim_theta: 1
+  weight_acc_lim_x: 0.5
+  weight_acc_lim_theta: 0.5
   weight_kinematics_nh: 1000
   weight_kinematics_forward_drive: 1
   weight_optimaltime: 1
