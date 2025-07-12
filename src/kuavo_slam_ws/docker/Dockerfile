@@ -148,6 +148,7 @@ RUN rosdep init
 
 # Copy TLS certificates for Foxglove
 COPY .tls /root/.tls
+RUN cp /root/.tls/rootCA.pem /usr/local/share/ca-certificates/rootCA.crt 
 
 # set default shell to zsh
 RUN chsh -s $(which zsh) 
