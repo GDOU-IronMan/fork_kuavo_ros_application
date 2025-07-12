@@ -125,7 +125,7 @@ else
 		--ulimit rtprio=99 \
 		--cap-add=sys_nice \
 		-e DISPLAY=$DISPLAY \
-		-e ROBOT_VERSION=42 \
+		-e ROBOT_VERSION=$ROBOT_VERSION \
 		--volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
 		${IMAGE_NAME} \
 		zsh
