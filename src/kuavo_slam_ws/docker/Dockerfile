@@ -14,7 +14,7 @@ ENV NVIDIA_DRIVER_CAPABILITIES graphics,utility,compute
 # ENV TZ=America/New_York
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
-RUN apt-get update -y && apt-get install ca-certificates -y && \
+RUN apt-get update -y && apt-get install ca-certificates -y && update-ca-certificates && \
     sh -c 'echo "deb https://mirrors.ustc.edu.cn/ubuntu/ focal main restricted universe multiverse\ndeb https://mirrors.ustc.edu.cn/ubuntu/ focal-updates main restricted universe multiverse\ndeb https://mirrors.ustc.edu.cn/ubuntu/ focal-backports main restricted universe multiverse\ndeb https://mirrors.ustc.edu.cn/ubuntu/ focal-security main restricted universe multiverse" > /etc/apt/sources.list' && \
     apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y tzdata && \
     apt-get install -y dirmngr gnupg2 && \
@@ -73,16 +73,16 @@ RUN rm -rf fish_install.yaml \
     && rm -rf /var/lib/apt/lists/*  /tmp/* /var/tmp/* \
     && apt clean && apt autoclean 
 
-# corbo_core 
-RUN git clone -b master https://github.com/rst-tu-dortmund/control_box_rst.git
-RUN cd control_box_rst \
-    && mkdir build && cd build \
-    && cmake .. \
-    && make -j8 -l8 \
-    && make install
-
 ENV LANG C.UTF-8
 ENV LC_ALL C.UTF-8
+
+# KUAVO-SLAM.move_base
+RUN apt-get update -y \
+    && apt-get install -y ros-noetic-ros-babel-fish ros-noetic-stage-ros libnetpbm10-dev \
+    && apt-get install -y libbullet-dev libsdl1.2-dev libsdl-image1.2-dev \
+    && apt-get install -y python3-sqlalchemy libasio-dev libwebsocketpp-dev nlohmann-json3-dev \
+    && apt-get install -y ros-noetic-control-box-rst
+
 # 安装 build_kuavo_slam_ws.sh 脚本中涉及的依赖
 RUN apt-get update -y \
     && apt-get install -y \
@@ -120,23 +120,34 @@ RUN apt-get update -y \
     && rm -rf /var/lib/apt/lists/*
 
 # 安装 Python3 及相关依赖（包含build_kuavo_slam_ws.sh中的依赖）
-RUN mkdir -p ~/.pip && \
-    echo '[global]' > ~/.pip/pip.conf && \
-    echo 'index-url = https://mirrors.aliyun.com/pypi/simple/' >> ~/.pip/pip.conf && \
-    echo 'trusted-host = mirrors.aliyun.com' >> ~/.pip/pip.conf && \
-    echo 'disable-pip-version-check = true' >> ~/.pip/pip.conf
+RUN mkdir -p /root/.pip && \
+    echo "[global]" > /root/.pip/pip.conf && \
+    echo "index-url = https://mirrors.aliyun.com/pypi/simple/" >> /root/.pip/pip.conf && \
+    echo "trusted-host = mirrors.aliyun.com" >> /root/.pip/pip.conf
 
 RUN apt-get update -y \
-    && apt-get install -y python3-pip python3-yaml python3-distro python3-tk \
+    && apt-get install -y python3-yaml python3-distro python3-tk \
     && pip3 install --upgrade pip \
-    && pip3 install soundfile librosa scipy sherpa-onnx open3d==0.13.0 \
+    && pip3 install --trusted-host mirrors.aliyun.com  cryptography pyOpenSSL certifi numpy==1.24.4 soundfile librosa scipy sherpa-onnx open3d==0.13.0 \
     && rm -rf /var/lib/apt/lists/*
+
+RUN echo 'export ROBOT_VERSION=45' >> /root/.bashrc \
+    && echo 'export ROBOT_VERSION=45' >> /root/.zshrc \
+    && echo 'export DISABLE_ROS1_EOL_WARNINGS=ON' >> /root/.bashrc \
+    && echo 'export DISABLE_ROS1_EOL_WARNINGS=ON' >> /root/.zshrc
 
 # other tools
 RUN apt update -y \
     && apt install -y nano htop \
     && apt install -y python3-tk \
-    && apt install -y glpk-utils libglpk-dev ros-noetic-joy
+    && apt install -y glpk-utils libglpk-dev ros-noetic-joy \
+    && rm -rf /var/lib/apt/lists/*
+
+    # 初始化 rosdep
+RUN rosdep init
+
+# Copy TLS certificates for Foxglove
+COPY .tls /root/.tls
 
 # set default shell to zsh
 RUN chsh -s $(which zsh) 
