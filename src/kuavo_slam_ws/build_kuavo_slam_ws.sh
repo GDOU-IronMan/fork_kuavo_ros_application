@@ -72,7 +72,7 @@ catkin build foxglove_bridge
 cd $kuavo_ros_application_dir
 sudo apt-get install -y python3-pip
 pip3 install open3d==0.13.0
-catkin build navigation kuavo_navigation mpc_local_planner teb_local_planner
+catkin build navigation kuavo_navigation mpc_local_planner
 
 mkdir -p ~/maps || echo "~/maps already exists"
 
