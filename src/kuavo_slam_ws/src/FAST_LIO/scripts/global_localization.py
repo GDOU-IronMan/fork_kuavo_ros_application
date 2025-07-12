@@ -139,8 +139,15 @@ def thread_tf_publisher():
     while not rospy.is_shutdown():
         xyz = tf.transformations.translation_from_matrix(T_map_to_odom)
         quat = tf.transformations.quaternion_from_matrix(T_map_to_odom)
-        br.sendTransform(xyz, quat, rospy.Time.now() + rospy.Duration(0.005), 'odom', 'map')
-        rospy.sleep(1.0/500) 
+        try:
+            br.sendTransform(xyz, quat, rospy.Time.now() + rospy.Duration(0.005), 'odom', 'map')
+            rospy.sleep(1.0/500) 
+        except rospy.exceptions.ROSException as e:
+            rospy.logwarn(f"Topic closed, exiting map->odom tf publisher thread")
+            break
+        except Exception as e:
+            rospy.logwarn(f"Unexpected error in map->odom tf publisher: {e}")
+            break 
 
 
 def global_localization(pose_estimation):
@@ -346,15 +353,20 @@ if __name__ == '__main__':
     tf_publisher_thread = threading.Thread(target=thread_tf_publisher)
     tf_publisher_thread.start()
 
-    # 初始化
+    # Initialize
     while not initialized and not rospy.is_shutdown():
         # 等待初始位姿
         rospy.logwarn('Waiting for initial pose....')
         rospy.sleep(1)
 
-    rospy.loginfo('')
-    rospy.loginfo('Initialize successfully!!!!!!')
-    rospy.loginfo('')
+    if initialized:
+        rospy.loginfo('Initial pose received!!!!!!')
+        rospy.loginfo('')
+        rospy.loginfo('Initialize successfully!!!!!!')
+        rospy.loginfo('')
+    else:
+        rospy.logwarn('Initial pose not received!!!!!!')
+
     if keep_localization:
         localization_thread = threading.Thread(target=thread_localization)
         localization_thread.start()
@@ -367,3 +379,4 @@ if __name__ == '__main__':
         localization_thread.join()
     tf_publisher_thread.join()
     
+    rospy.loginfo('Localization Node Exited...')

@@ -6,13 +6,13 @@ MpcLocalPlannerROS:
   robot:
     type: "unicycle"
     unicycle:
-      max_vel_x: 0.2
-      max_vel_x_backwards: 0.2
-      max_vel_theta: 0.2
-      min_vel_theta: -0.2
-      acc_lim_x: 0.1 # deactive bounds with zero
-      dec_lim_x: 0.1 # deactive bounds with zero
-      acc_lim_theta: 0.1
+      max_vel_x: 0.6
+      max_vel_x_backwards: 0.0
+      max_vel_theta: 0.6
+      min_vel_theta: -0.6
+      acc_lim_x: 0.05 # deactive bounds with zero
+      dec_lim_x: 0.3 # deactive bounds with zero
+      acc_lim_theta: 0.3
 
   ## Footprint model for collision avoidance
   footprint_model:
@@ -54,7 +54,7 @@ MpcLocalPlannerROS:
     objective:
       type: "quadratic_form" # minimum_time requires grid/variable_grid/enable=True and grid/xf_fixed set properly
       quadratic_form:
-        state_weights: [2.5, 2.5, 0.5]
+        state_weights: [3.0, 3.0, 0.5]
         control_weights: [0.1, 0.075]
         integral_form: False
     terminal_cost:
@@ -79,8 +79,8 @@ MpcLocalPlannerROS:
     force_reinit_new_goal_dist: 1.0 
     force_reinit_new_goal_angular: 1.57
     force_reinit_num_steps: 0
-    prefer_x_feedback: False
-    publish_ocp_results: True
+    prefer_x_feedback: True
+    publish_ocp_results: False
     
   ## Solver settings
   solver:
