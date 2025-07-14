@@ -1,6 +1,8 @@
 stages:
   - deploy_to_opensource
-
+  - build_kuavo_slam_docker_image
+  - build_kuavo_slam_docker_image_4test
+  
 # 监听 dev 和 master 分支
 deploy_to_opensource:
   stage: deploy_to_opensource
@@ -47,7 +49,7 @@ build_kuavo_slam_docker_image:
     - echo "Build kuavo-slam docker image for test"
     - cd $CI_PROJECT_DIR
     - git fetch origin dev master
-    -|
+    - |
       echo "Checking for modified .msg or .srv files in this push..."
       # Calculate diff against dev and master
       diff_dev=$(git diff --name-only origin/dev...HEAD)
@@ -68,9 +70,9 @@ build_kuavo_slam_docker_image:
       else
         echo "No changes in Dockerfile found in this push. Skipping docker image build."
       fi
-rules:
-  - if: $CI_PIPELINE_SOURCE == "schedule"            # 计划流水线条件
-    when: always                                     # 总是执行
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"            # 计划流水线条件
+      when: always                                     # 总是执行
 
 # 生成 kuavo-slam docker 镜像
 build_kuavo_slam_docker_image_4test:
@@ -79,7 +81,7 @@ build_kuavo_slam_docker_image_4test:
     - echo "Build kuavo-slam docker image for test"
     - cd $CI_PROJECT_DIR
     - git fetch origin dev master
-    -|
+    - |
       echo "Checking for modified .msg or .srv files in this push..."
       # Calculate diff against dev and master
       diff_dev=$(git diff --name-only origin/dev...HEAD)
@@ -100,5 +102,5 @@ build_kuavo_slam_docker_image_4test:
       else
         echo "No changes in Dockerfile found in this push. Skipping docker image build."
       fi
-only:
+  only:
     - /^test-build-kuavo-slam-image.*/
