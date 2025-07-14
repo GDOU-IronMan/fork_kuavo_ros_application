@@ -35,6 +35,8 @@ exp1 # 如果是 VNCViewer 先执行改命令
 使用以下命令启动地图构建：
 
 ```bash
+source devel/setup.zsh
+# source devel/setup.bash # 如果是 bash 
 roslaunch kuavo_mapping build_map.launch
 ```
 
@@ -111,6 +113,8 @@ crop_box:
 地图构建完成后，运行保存脚本：
 
 ```bash
+source devel/setup.zsh
+# source devel/setup.bash # 如果是 bash
 rosrun kuavo_mapping save_map.sh
 ```
 
@@ -217,6 +221,8 @@ python MapEditor.py ~/maps/map_YYYY-MM-DD_HH-MM-SS
 #### 启动导航系统
 
 ```bash
+source devel/setup.zsh
+# source devel/setup.bash # 如果是 bash 
 roslaunch kuavo_navigation kuavo_navigation.launch map:=map_YYYY-MM-DD_HH-MM-SS
 ```
 
