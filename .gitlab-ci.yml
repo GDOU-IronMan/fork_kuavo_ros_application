@@ -38,3 +38,67 @@ deploy_to_opensource:
     - dev
     - master
     - /^opensource\/.*/
+
+
+# 生成 kuavo-slam docker 镜像
+build_kuavo_slam_docker_image:
+  stage: build_kuavo_slam_docker_image
+  script:
+    - echo "Build kuavo-slam docker image for test"
+    - cd $CI_PROJECT_DIR
+    - git fetch origin dev master
+    -|
+      echo "Checking for modified .msg or .srv files in this push..."
+      # Calculate diff against dev and master
+      diff_dev=$(git diff --name-only origin/dev...HEAD)
+      diff_master=$(git diff --name-only origin/master...HEAD)
+      count_dev=$(echo "$diff_dev" | wc -l)
+      count_master=$(echo "$diff_master" | wc -l)
+      if [ "$count_dev" -lt "$count_master" ]; then changed_files="$diff_dev"; else changed_files="$diff_master"; fi
+      echo "Changed files in this push:"
+      echo "$changed_files"
+      
+      # only build kuavo-slam docker image if Dockerfile is changed
+      if echo "$changed_files" | grep -qE '^src/kuavo_slam_ws/docker/Dockerfile'; then
+        echo "Found changes in Dockerfile. Proceeding with docker image build."
+        cd ci_scripts
+        bash ./build_kuavo_slam_img/build_kuavo_slam_docker_image.sh
+        cd ..
+        echo "Docker image build completed."
+      else
+        echo "No changes in Dockerfile found in this push. Skipping docker image build."
+      fi
+rules:
+  - if: $CI_PIPELINE_SOURCE == "schedule"            # 计划流水线条件
+    when: always                                     # 总是执行
+
+# 生成 kuavo-slam docker 镜像
+build_kuavo_slam_docker_image_4test:
+  stage: build_kuavo_slam_docker_image_4test
+  script:
+    - echo "Build kuavo-slam docker image for test"
+    - cd $CI_PROJECT_DIR
+    - git fetch origin dev master
+    -|
+      echo "Checking for modified .msg or .srv files in this push..."
+      # Calculate diff against dev and master
+      diff_dev=$(git diff --name-only origin/dev...HEAD)
+      diff_master=$(git diff --name-only origin/master...HEAD)
+      count_dev=$(echo "$diff_dev" | wc -l)
+      count_master=$(echo "$diff_master" | wc -l)
+      if [ "$count_dev" -lt "$count_master" ]; then changed_files="$diff_dev"; else changed_files="$diff_master"; fi
+      echo "Changed files in this push:"
+      echo "$changed_files"
+      
+      # only build kuavo-slam docker image if Dockerfile is changed
+      if echo "$changed_files" | grep -qE '^src/kuavo_slam_ws/docker/Dockerfile'; then
+        echo "Found changes in Dockerfile. Proceeding with docker image build."
+        cd ci_scripts
+        bash ./build_kuavo_slam_img/build_kuavo_slam_docker_image.sh
+        cd ..
+        echo "Docker image build completed."
+      else
+        echo "No changes in Dockerfile found in this push. Skipping docker image build."
+      fi
+only:
+    - /^test-build-kuavo-slam-image.*/
