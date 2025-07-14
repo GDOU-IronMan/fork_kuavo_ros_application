@@ -13,7 +13,8 @@ from sensor_msgs.msg import Image
 from cv_bridge import CvBridge, CvBridgeError
 import numpy as np
 from ultralytics import YOLO
-from kuavo_msgs.srv import Roban2ArmAction
+from roban2_move_boxes.msg import RobotActionState
+from roban2_move_boxes.srv import ExecuteArmAction
 from kuavo_msgs.msg import robotHeadMotionData
 import tf
 from nav_msgs.msg import Odometry
@@ -23,6 +24,7 @@ import sys
 import tty
 import termios
 import select
+
 
 
 class MoveBoxes:
@@ -67,15 +69,26 @@ class MoveBoxes:
         self.cmd_vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=10)
 
         # 抓取动作服务
-        self.grab_boxes = rospy.ServiceProxy('/roban2_arm_action', Roban2ArmAction)
+        self.grab_boxes = rospy.ServiceProxy('/execute_arm_action', ExecuteArmAction)
 
         # 键盘 的发布和订阅
         self.key_pub = rospy.Publisher('/key_pressed', String, queue_size=10)
         self.key_sub = rospy.Subscriber('/key_pressed', String, self.keyboard_callback)
 
+        # self.robot_action_state_pub = rospy.Publisher('/robot_action_state', RobotActionState, queue_size=1)
+        # 订阅'/robot_action_state'
+        self.robot_action_state_sub = rospy.Subscriber('/robot_action_state', RobotActionState,self.robot_action_state_callback)
+
+
         self.offset_x = 0
         self.offset_y = 0
         self.area_ratio = 0
+        self.action_state = 0
+
+    def robot_action_state_callback(self, msg):
+        rospy.loginfo(f"robot_action_state_callback :{msg.state}")
+        self.action_state = msg.state
+        pass
 
     def image_callback(self, data):
 
@@ -257,7 +270,7 @@ class MoveBoxes:
         """
         # 发送一个抓取请求
         self.is_grad_boxes = True
-        service_name = 'roban2_arm_action'
+        service_name = '/execute_arm_action'
 
         # 等待服务变为可用状态，超时设置为5秒
         arm_action_name = "roban2_move_boxes"
@@ -266,16 +279,27 @@ class MoveBoxes:
         try:
             # 调用抓取箱子的服务
             response = self.grab_boxes(arm_action_name)
+
+            while self.action_state != 2:
+                rospy.sleep(0.5)
+
+            if response.success:
+                rospy.loginfo(f"动作执行成功: {response.message}")
+                return True
+            else:
+                rospy.logerr(f"动作执行失败: {response.message}")
+                return False
+
         except rospy.ServiceException as e:
             # 服务调用失败时，记录错误信息
             rospy.logerr(f"${arm_action_name} :Service call failed: {e}")
-            return
+            return False
 
         # 抓取完成后，更新抓取完成标志为True
         self.is_grad_finish = True
 
         # 记录抓取结果
-        rospy.loginfo(f"结果: {response.arm_action_state}")
+        rospy.loginfo(f"结果: {response.message}")
 
         # 重置抓取请求标志为False
         self.is_grad_boxes = False
