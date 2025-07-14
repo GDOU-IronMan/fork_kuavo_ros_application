@@ -72,6 +72,11 @@ show_container_info() {
     echo -e "$div_line\n"
 }
 
+# Check if exp1 command exists and execute if found
+if command -v exp1 &> /dev/null; then
+    echo "Executing exp1 command..."
+    exp1
+fi
 
 if [[ $(docker ps -aq -f ancestor=${IMAGE_NAME} -f name=${CONTAINER_NAME}) ]]; then
     echo "Container '${CONTAINER_NAME}' based on image '${IMAGE_NAME}' is already exists."
