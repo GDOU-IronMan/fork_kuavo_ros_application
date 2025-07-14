@@ -1,4 +1,3 @@
-FROM osrf/ros:noetic-desktop-full
 FROM nvidia/opengl:1.2-glvnd-runtime-ubuntu20.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -88,18 +87,6 @@ RUN apt-get update -y \
     && apt-get install -y \
         cmake \
         git \
-        libeigen3-dev \
-        libboost-all-dev \
-        libyaml-cpp-dev \
-        libtinyxml2-dev \
-        libncurses5-dev \
-        libncursesw5-dev \
-        libmodbus-dev \
-        libprotobuf-c-dev \
-        liblcm-dev \
-        libgflags-dev \
-        libgoogle-glog-dev \
-        liblmdb-dev \
         octovis \
         ros-noetic-tf2-sensor-msgs \
         ros-noetic-joy \
@@ -136,14 +123,7 @@ RUN echo 'export ROBOT_VERSION=45' >> /root/.bashrc \
     && echo 'export DISABLE_ROS1_EOL_WARNINGS=ON' >> /root/.bashrc \
     && echo 'export DISABLE_ROS1_EOL_WARNINGS=ON' >> /root/.zshrc
 
-# other tools
-RUN apt update -y \
-    && apt install -y nano htop \
-    && apt install -y python3-tk \
-    && apt install -y glpk-utils libglpk-dev ros-noetic-joy \
-    && rm -rf /var/lib/apt/lists/*
-
-    # 初始化 rosdep
+# 初始化 rosdep
 RUN rosdep init
 
 # Copy TLS certificates for Foxglove
