@@ -8,6 +8,16 @@ DIR_HASH=$(echo "$PARENT_DIR" | md5sum | cut -c1-8)
 echo "Directory $PARENT_DIR hash: $DIR_HASH"
 CONTAINER_NAME="kuavo_slam_container_GPU_${DIR_HASH}"
 
+# Add docker group and user if not already set up
+if ! getent group docker >/dev/null; then
+    sudo groupadd docker
+fi
+
+if ! groups $USER | grep -q '\bdocker\b'; then
+    sudo usermod -aG docker $USER
+    newgrp docker
+fi
+
 if [ -n "$1" ]; then
     # User provided an image name
     USER_IMAGE_NAME="$1"

@@ -10,6 +10,15 @@ CONTAINER_NAME="kuavo_slam_container_${DIR_HASH}"
 # 自动使用最新的镜像版本
 IMAGE_NAME=$(docker images kuavo_slam_opensource_img --format "{{.Repository}}:{{.Tag}}" | sort -V | tail -n1)
 
+# Add docker group and user if not already set up
+if ! getent group docker >/dev/null; then
+    sudo groupadd docker
+fi
+
+if ! groups $USER | grep -q '\bdocker\b'; then
+    sudo usermod -aG docker $USER
+    newgrp docker
+fi
 if [[ -z "$IMAGE_NAME" ]]; then
     echo -e "\033[33mWarning: No 'kuavo_slam_opensource_img' Docker image found.\033[0m"
     read -r -p "The script can attempt to automatically download and import the image. Would you like to proceed? (yes/no): " response
