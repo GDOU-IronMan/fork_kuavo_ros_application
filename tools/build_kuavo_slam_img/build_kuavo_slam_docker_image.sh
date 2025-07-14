@@ -15,12 +15,13 @@ APPLICATION_DIR=$(realpath "$SCRIPT_DIR/../..") # project: kuavo-ros-control
 DOCKER_IMAGE_NAME="kuavo_slam_opensource_img"
 DOCKER_IMAGE_TAG="0.1.0"
 DOCKER_IMAGE_OUTPUT_DIR="$ci_kuavo_slam_image_path"
-DEBUG_MODE=1 # 0: normal mode, 1: debug mode
+DEBUG_MODE=0 # 0: normal mode, 1: debug mode for development
 if [ $DEBUG_MODE -eq 1 ]; then
     export HTTP_PROXY=http://127.0.0.1:7890 
     export HTTPS_PROXY=http://127.0.0.1:7890 
     DOCKER_IMAGE_OUTPUT_DIR="/tmp/kuavo_slam_image"
     sudo mkdir -p $DOCKER_IMAGE_OUTPUT_DIR
+    sudo chmod -R 777 $DOCKER_IMAGE_OUTPUT_DIR
 fi
 
 notify_success() {
@@ -123,7 +124,33 @@ build_image() {
 export_image() {
     echo -e "\033[32m[INFO] Exporting docker image...\033[0m"
     mkdir -p $DOCKER_IMAGE_OUTPUT_DIR
-    # TODO: 在这里导出 tar
+    deps_packages="pv pigz"
+    # Check if packages are installed
+    packages_to_install=()
+    for pkg in $deps_packages; do
+        if ! dpkg -l | grep -q "^ii.*$pkg"; then
+            packages_to_install+=("$pkg")
+        fi
+    done
+
+    # Install missing packages
+    if [ ${#packages_to_install[@]} -gt 0 ]; then
+        echo "Installing required packages: ${packages_to_install[*]}"
+        sudo apt-get install -y "${packages_to_install[@]}"
+    fi
+
+    # 导出镜像
+    docker save $DOCKER_IMAGE_NAME:$DOCKER_IMAGE_TAG | pv -s $(docker image inspect $DOCKER_IMAGE_NAME:$DOCKER_IMAGE_TAG --format='{{.Size}}') > $DOCKER_IMAGE_OUTPUT_DIR/$DOCKER_IMAGE_NAME-$DOCKER_IMAGE_TAG.tar
+    # 压缩镜像
+    pv $DOCKER_IMAGE_OUTPUT_DIR/$DOCKER_IMAGE_NAME-$DOCKER_IMAGE_TAG.tar | pigz > $DOCKER_IMAGE_OUTPUT_DIR/$DOCKER_IMAGE_NAME-$DOCKER_IMAGE_TAG.tar.gz
+    if [ $? -eq 0 ]; then
+        rm $DOCKER_IMAGE_OUTPUT_DIR/$DOCKER_IMAGE_NAME-$DOCKER_IMAGE_TAG.tar
+        COMPRESSED_SIZE=$(ls -lh $DOCKER_IMAGE_OUTPUT_DIR/$DOCKER_IMAGE_NAME-$DOCKER_IMAGE_TAG.tar.gz | awk '{print $5}')
+        echo -e "\033[32m[INFO] Successfully exported docker image $DOCKER_IMAGE_NAME:$DOCKER_IMAGE_TAG (compressed size: $COMPRESSED_SIZE)\033[0m"
+    else
+        echo -e "\033[31m[ERROR] Failed to compress docker image\033[0m"
+        exit 1
+    fi
 }
 
 rm_old_images() {
@@ -133,9 +160,14 @@ rm_old_images() {
     ALL_VERSIONS=$(docker images $DOCKER_IMAGE_NAME --format "{{.Tag}}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V)
     
     # Keep only the latest 3 versions
-    KEEP_COUNT=1
+    KEEP_COUNT=3
     TOTAL_COUNT=$(echo "$ALL_VERSIONS" | wc -l)
     
+    echo -e "\033[32m[INFO] Total count: $TOTAL_COUNT\033[0m"
+    echo -e "\033[32m[INFO] Keep count: $KEEP_COUNT\033[0m"
+    echo -e "\033[32m[INFO] All versions:\033[0m"
+    docker images $DOCKER_IMAGE_NAME | sort -V
+    echo -e "-------------------------------------------------------"
     if [ "$TOTAL_COUNT" -gt "$KEEP_COUNT" ]; then
         # Get versions to remove (all except latest 3)
         VERSIONS_TO_REMOVE=$(echo "$ALL_VERSIONS" | head -n $(($TOTAL_COUNT - $KEEP_COUNT)))
@@ -167,7 +199,7 @@ main() {
     echo "APPLICATION_DIR: $APPLICATION_DIR"
     install_dependencies
     build_image
-    export_image
+    # export_image # TODO: 如果有需要在这里导出到 $DOCKER_IMAGE_OUTPUT_DIR
     rm_old_images
     notify_success "Successfully exported docker image"
     exit 0
