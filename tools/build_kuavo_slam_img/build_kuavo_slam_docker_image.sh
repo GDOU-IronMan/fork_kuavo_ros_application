@@ -81,6 +81,30 @@ install_dependencies() {
 
 build_image() {
     echo -e "\033[32m[INFO] Building docker image...\033[0m"
+
+    # Check Docker permissions
+    if ! docker info >/dev/null 2>&1; then
+        # Check if docker group exists, if not create it
+        if ! getent group docker >/dev/null; then
+            echo -e "\033[33m[WARN] Docker group does not exist, creating it...\033[0m"
+            sudo groupadd docker
+        fi
+
+        # Check if current user is in docker group
+        if ! groups $USER | grep -q '\bdocker\b'; then
+            echo -e "\033[33m[WARN] Adding current user to docker group...\033[0m"
+            sudo usermod -aG docker $USER
+            newgrp docker
+        fi
+
+        # Check if any containers are running
+        if ! sudo docker ps -q >/dev/null 2>&1; then
+            echo -e "\033[33m[WARN] No containers running, restarting Docker service...\033[0m"
+            sudo systemctl restart docker
+            sleep 2  # Wait for Docker to fully restart
+        fi
+    fi
+
     # build the docker image
     # Get the latest version from existing docker images
     LATEST_VERSION=$(docker images $DOCKER_IMAGE_NAME --format "{{.Tag}}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
