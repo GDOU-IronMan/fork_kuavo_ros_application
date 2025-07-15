@@ -50,7 +50,7 @@ build_kuavo_slam_docker_image:
     - cd $CI_PROJECT_DIR
     - git fetch origin dev master
     - |
-      echo "Checking for modified .msg or .srv files in this push..."
+      echo "Checking for modified 'src/kuavo_slam_ws/docker/Dockerfile' in this push..."
       # Calculate diff against dev and master
       diff_dev=$(git diff --name-only origin/dev...HEAD)
       diff_master=$(git diff --name-only origin/master...HEAD)
@@ -74,7 +74,7 @@ build_kuavo_slam_docker_image:
     - if: $CI_PIPELINE_SOURCE == "schedule"            # 计划流水线条件
       when: always                                     # 总是执行
 
-# 生成 kuavo-slam docker 镜像
+# 测试: 生成 kuavo-slam docker 镜像
 build_kuavo_slam_docker_image_4test:
   stage: build_kuavo_slam_docker_image_4test
   script:
@@ -82,7 +82,7 @@ build_kuavo_slam_docker_image_4test:
     - cd $CI_PROJECT_DIR
     - git fetch origin dev master
     - |
-      echo "Checking for modified .msg or .srv files in this push..."
+      echo "Checking for modified 'src/kuavo_slam_ws/docker/Dockerfile' in this push..."
       # Calculate diff against dev and master
       diff_dev=$(git diff --name-only origin/dev...HEAD)
       diff_master=$(git diff --name-only origin/master...HEAD)
