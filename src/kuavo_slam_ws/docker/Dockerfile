@@ -124,7 +124,7 @@ RUN echo 'export ROBOT_VERSION=45' >> /root/.bashrc \
     && echo 'export DISABLE_ROS1_EOL_WARNINGS=ON' >> /root/.zshrc
 
 # 初始化 rosdep
-RUN rosdep init
+# RUN rosdep init
 
 # Copy TLS certificates for Foxglove
 COPY .tls /root/.tls
