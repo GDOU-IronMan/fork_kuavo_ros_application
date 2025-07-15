@@ -56,6 +56,8 @@ build_kuavo_slam_docker_image:
       diff_master=$(git diff --name-only origin/master...HEAD)
       count_dev=$(echo "$diff_dev" | wc -l)
       count_master=$(echo "$diff_master" | wc -l)
+      echo "count_dev: $count_dev"
+      echo "count_master: $count_master"
       if [ "$count_dev" -lt "$count_master" ]; then changed_files="$diff_dev"; else changed_files="$diff_master"; fi
       echo "Changed files in this push:"
       echo "$changed_files"
@@ -88,6 +90,8 @@ build_kuavo_slam_docker_image_4test:
       diff_master=$(git diff --name-only origin/master...HEAD)
       count_dev=$(echo "$diff_dev" | wc -l)
       count_master=$(echo "$diff_master" | wc -l)
+      echo "count_dev: $count_dev"
+      echo "count_master: $count_master"
       if [ "$count_dev" -lt "$count_master" ]; then changed_files="$diff_dev"; else changed_files="$diff_master"; fi
       echo "Changed files in this push:"
       echo "$changed_files"
