@@ -15,6 +15,17 @@
 
 **API 文档：[API](doc/API.md)**
 
+## 容器使用
+
+**如果您的系统不是 Ubuntu 20 的版本，建议您在容器中使用 Kuavo SLAM.**
+
+我们提供了一个 Dcoker 镜像包含了 Kuavo SLAM 的编译和运行环境，您可以执行如下命令进入容器:
+```bash
+exp1 # 如果是 VNCViewer 先执行改命令
+./docker/run.sh
+```
+**后续的编译和启动命令都可以在容器内执行.**
+
 ## 快速开始
 
 ### 0. 前期准备
@@ -26,6 +37,8 @@
 使用以下命令启动地图构建：
 
 ```bash
+source devel/setup.zsh
+# source devel/setup.bash # 如果是 bash 
 roslaunch kuavo_mapping build_map.launch
 ```
 
@@ -102,6 +115,8 @@ crop_box:
 地图构建完成后，运行保存脚本：
 
 ```bash
+source devel/setup.zsh
+# source devel/setup.bash # 如果是 bash
 rosrun kuavo_mapping save_map.sh
 ```
 
@@ -201,6 +216,8 @@ python MapEditor.py ~/maps/map_YYYY-MM-DD_HH-MM-SS
 #### 启动导航系统
 
 ```bash
+source devel/setup.zsh
+# source devel/setup.bash # 如果是 bash 
 roslaunch kuavo_navigation kuavo_navigation.launch map:=map_YYYY-MM-DD_HH-MM-SS
 ```
 

@@ -37,7 +37,7 @@ fi
 cd $kuavo_ros_application_dir
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys F42ED6FBAB17C654
 rosdep update --rosdistro noetic
-rosdep install --from-paths src --ignore-src -r -y
+rosdep install --from-paths "$abs_script_dir/src" --ignore-src -r -y
 
 # Build livox_ros_driver2
 cd $kuavo_ros_application_dir

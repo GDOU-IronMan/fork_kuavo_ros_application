@@ -1,7 +1,7 @@
 <launch>
   <arg name="port"                              default="8765" />
   <arg name="address"                           default="0.0.0.0" />
-  <arg name="tls"                               default="true" />
+  <arg name="tls"                               default="false" />
   <arg name="certfile"                          default="$(env HOME)/.tls/cert.pem" />
   <arg name="keyfile"                           default="$(env HOME)/.tls/key.pem" />
   <arg name="topic_whitelist"                   default="['.*']" />
