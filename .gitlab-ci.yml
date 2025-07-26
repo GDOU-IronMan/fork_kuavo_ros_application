@@ -7,6 +7,7 @@ stages:
 deploy_to_opensource:
   stage: deploy_to_opensource
   script:
+    - set -ex
     - echo "Sync to opensource"
     - cd $CI_PROJECT_DIR
     - if git remote get-url "opensource_gitee" &>/dev/null; then
@@ -54,8 +55,9 @@ deploy_to_opensource:
       sudo apt-get install -y portaudio19-dev python3-pyaudio
       pip3 install pyyaml pygame SpeechRecognition websocket-client pyserial argparse
       catkin build --workspace $CI_PROJECT_DIR apriltag_ros
+      echo "编译 apriltag_ros 完成...."
       catkin build --workspace $CI_PROJECT_DIR
-    - echo "编译测试完成，上传到开源仓库...."
+      echo "编译 kuavo_ros_application 完成..."
     - git clean -df && git checkout .
     - rm .gitlab-ci.yml
     - git add . && git add -u
