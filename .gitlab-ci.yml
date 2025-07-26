@@ -28,7 +28,20 @@ deploy_to_opensource:
     - |
       echo "设置ROS环境并执行编译..."
       source /opt/ros/noetic/setup.bash
-      sudo apt-get update && sudo apt-get install -y python3-catkin-tools
+      sudo apt-get update
+      # 安装 catkin-tools（尝试 apt 安装，失败则回退 pip）
+      if ! sudo apt-get install -y python3-catkin-tools; then
+        echo "apt 安装 catkin-tools 失败，尝试 pip 安装..."
+        pip3 install --user catkin-tools
+        export PATH=$HOME/.local/bin:$PATH  # 添加 pip 安装路径
+      fi
+
+      # 确认 catkin 命令可用
+      if ! command -v catkin > /dev/null; then
+        echo "catkin 命令未找到，构建失败"
+        exit 1
+      fi
+
       catkin clean -y
       chmod +x ./src/kuavo_speech_synthesis/install.sh
       sudo ./src/kuavo_speech_synthesis/install.sh
