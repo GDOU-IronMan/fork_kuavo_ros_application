@@ -42,14 +42,14 @@ deploy_to_opensource:
         exit 1
       fi
 
-      catkin clean -y
+      catkin clean --workspace $CI_PROJECT_DIR -y
       chmod +x ./src/kuavo_speech_synthesis/install.sh
       sudo ./src/kuavo_speech_synthesis/install.sh
       sudo apt-get install -y portaudio19-dev python3-pyaudio
       pip3 install pyyaml pygame SpeechRecognition websocket-client pyserial argparse
       source /opt/ros/noetic/setup.bash
-      catkin build apriltag_ros
-      catkin build --exclude kuavo_slam_ws
+      catkin build --workspace $CI_PROJECT_DIR apriltag_ros
+      catkin build --workspace $CI_PROJECT_DIR --exclude kuavo_slam_ws
     - echo "编译测试完成，上传到开源仓库...."
     - git clean -df && git checkout .
     - rm .gitlab-ci.yml
