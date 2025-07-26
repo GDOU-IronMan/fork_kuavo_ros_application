@@ -29,6 +29,7 @@ deploy_to_opensource:
       echo "设置ROS环境并执行编译..."
       source /opt/ros/noetic/setup.bash
       sudo apt-get update
+      sudo apt-get install -y ros-noetic-camera-info-manager
       pip3 install --user --upgrade catkin-tools
       export PATH=$HOME/.local/bin:$PATH
       catkin --version
@@ -49,7 +50,6 @@ deploy_to_opensource:
       sudo ./src/kuavo_speech_synthesis/install.sh
       sudo apt-get install -y portaudio19-dev python3-pyaudio
       pip3 install pyyaml pygame SpeechRecognition websocket-client pyserial argparse
-      source /opt/ros/noetic/setup.bash
       catkin build --workspace $CI_PROJECT_DIR apriltag_ros
       catkin build --workspace $CI_PROJECT_DIR
     - echo "编译测试完成，上传到开源仓库...."
