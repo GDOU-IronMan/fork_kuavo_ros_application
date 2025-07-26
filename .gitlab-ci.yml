@@ -7,7 +7,6 @@ stages:
 deploy_to_opensource:
   stage: deploy_to_opensource
   script:
-    - set -ex
     - echo "Sync to opensource"
     - cd $CI_PROJECT_DIR
     - if git remote get-url "opensource_gitee" &>/dev/null; then
