@@ -24,7 +24,16 @@ deploy_to_opensource:
         git push origin $CI_COMMIT_BRANCH;
       fi
     - git reset --hard origin/$CI_COMMIT_BRANCH
-    - git clean -df
+    - echo "执行 catkin build 进行编译测试...."
+    - catkin clean -y
+    - chmod +x ./src/kuavo_speech_synthesis/install.sh
+    - sudo ./src/kuavo_speech_synthesis/install.sh
+    - sudo apt-get install -y portaudio19-dev python3-pyaudio
+    - pip3 install pyyaml pygame SpeechRecognition  websocket-client pyserial argparse
+    - catkin build apriltag_ros
+    - catkin build --exclude kuavo_slam_ws
+    - echo "编译测试完成，上传到开源仓库...."
+    - git clean -df && git checkout .
     - rm .gitlab-ci.yml
     - git add . && git add -u
     - git config --global user.email $GIT_USER_EMAIL
