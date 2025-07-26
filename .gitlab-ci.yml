@@ -28,13 +28,32 @@ deploy_to_opensource:
     - |
       echo "设置ROS环境并执行编译..."
       source /opt/ros/noetic/setup.bash
+
+      ROS_DISTRO=noetic
+      ROS_SOURCES_FILE="/etc/apt/sources.list.d/ros-latest.list"
+
+      echo "检查是否已经存在 ROS 源"
+      if grep -q "ros/ubuntu" "$ROS_SOURCES_FILE" 2>/dev/null; then
+        echo "ROS 源已存在，跳过添加。"
+      else
+        echo "添加 ROS 清华源..."
+        sudo sh -c "echo 'deb http://mirrors.tuna.tsinghua.edu.cn/ros/ubuntu $(lsb_release -sc) main' > $ROS_SOURCES_FILE"
+      fi
+
+      echo "检查 GPG key 是否已添加"
+      if apt-key list | grep -q "ROS Builder"; then
+        echo "ROS GPG key 已存在，跳过添加。"
+      else
+        echo "添加 ROS GPG key..."
+        curl -s https://raw.githubusercontent.com/ros/rosdistro/master/ros.asc | sudo apt-key add -
+      fi
       sudo apt-get update
       sudo apt-get install -y ros-noetic-camera-info-manager
       pip3 install --user --upgrade catkin-tools
       export PATH=$HOME/.local/bin:$PATH
       catkin --version
 
-      # 确认 catkin 命令可用
+      echo "确认 catkin 命令可用"
       if ! command -v catkin > /dev/null; then
         echo "catkin 命令未找到，构建失败"
         exit 1
