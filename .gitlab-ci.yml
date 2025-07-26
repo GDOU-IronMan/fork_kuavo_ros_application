@@ -29,12 +29,9 @@ deploy_to_opensource:
       echo "设置ROS环境并执行编译..."
       source /opt/ros/noetic/setup.bash
       sudo apt-get update
-      # 安装 catkin-tools（尝试 apt 安装，失败则回退 pip）
-      if ! sudo apt-get install -y python3-catkin-tools; then
-        echo "apt 安装 catkin-tools 失败，尝试 pip 安装..."
-        pip3 install --user catkin-tools
-        export PATH=$HOME/.local/bin:$PATH  # 添加 pip 安装路径
-      fi
+      pip3 install --user --upgrade catkin-tools
+      export PATH=$HOME/.local/bin:$PATH
+      catkin --version
 
       # 确认 catkin 命令可用
       if ! command -v catkin > /dev/null; then
@@ -54,7 +51,7 @@ deploy_to_opensource:
       pip3 install pyyaml pygame SpeechRecognition websocket-client pyserial argparse
       source /opt/ros/noetic/setup.bash
       catkin build --workspace $CI_PROJECT_DIR apriltag_ros
-      catkin build --workspace $CI_PROJECT_DIR --exclude kuavo_slam_ws
+      catkin build --workspace $CI_PROJECT_DIR
     - echo "编译测试完成，上传到开源仓库...."
     - git clean -df && git checkout .
     - rm .gitlab-ci.yml
