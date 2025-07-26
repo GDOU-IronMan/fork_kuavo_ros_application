@@ -42,7 +42,12 @@ deploy_to_opensource:
         exit 1
       fi
 
-      catkin clean --workspace $CI_PROJECT_DIR -y
+      if [ -d ".catkin_tools" ]; then
+        echo "检测到已初始化的 catkin workspace，执行 clean..."
+        catkin clean --workspace $CI_PROJECT_DIR -y
+      else
+        echo "尚未初始化 catkin workspace，跳过 clean。"
+      fi
       chmod +x ./src/kuavo_speech_synthesis/install.sh
       sudo ./src/kuavo_speech_synthesis/install.sh
       sudo apt-get install -y portaudio19-dev python3-pyaudio
