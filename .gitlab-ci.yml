@@ -25,14 +25,18 @@ deploy_to_opensource:
       fi
     - git reset --hard origin/$CI_COMMIT_BRANCH
     - echo "执行 catkin build 进行编译测试...."
-    - source /opt/ros/noetic/setup.bash
-    - catkin clean -y
-    - chmod +x ./src/kuavo_speech_synthesis/install.sh
-    - sudo ./src/kuavo_speech_synthesis/install.sh
-    - sudo apt-get install -y portaudio19-dev python3-pyaudio
-    - pip3 install pyyaml pygame SpeechRecognition  websocket-client pyserial argparse
-    - catkin build apriltag_ros
-    - catkin build --exclude kuavo_slam_ws
+    - |
+      echo "设置ROS环境并执行编译..."
+      source /opt/ros/noetic/setup.bash
+      sudo apt-get update && sudo apt-get install -y python3-catkin-tools
+      catkin clean -y
+      chmod +x ./src/kuavo_speech_synthesis/install.sh
+      sudo ./src/kuavo_speech_synthesis/install.sh
+      sudo apt-get install -y portaudio19-dev python3-pyaudio
+      pip3 install pyyaml pygame SpeechRecognition websocket-client pyserial argparse
+      source /opt/ros/noetic/setup.bash
+      catkin build apriltag_ros
+      catkin build --exclude kuavo_slam_ws
     - echo "编译测试完成，上传到开源仓库...."
     - git clean -df && git checkout .
     - rm .gitlab-ci.yml
