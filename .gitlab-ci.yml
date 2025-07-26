@@ -49,7 +49,9 @@ deploy_to_opensource:
       fi
 
       echo "安装 ros 包所需依赖...."
-      ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh
+      chmod +x ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh
+      ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh -ci || echo "依赖安装脚本执行失败，但继续执行后续步骤"
+
       chmod +x ./src/kuavo_speech_synthesis/install.sh
       sudo ./src/kuavo_speech_synthesis/install.sh
       sudo apt-get install -y portaudio19-dev python3-pyaudio
