@@ -70,6 +70,25 @@ while [[ $# -gt 0 ]]; do
 done
 # @@@ DEPENDENCIES!
 echo_warn "✅ Installing dependencies..."
+# Check for processes holding dpkg lock
+if sudo lsof /var/lib/dpkg/lock-frontend 2>/dev/null; then
+    echo_warn "Another process is holding the dpkg lock. Waiting for it to finish..."
+    echo_warn "Processes holding the lock:"
+    sudo lsof /var/lib/dpkg/lock-frontend
+    retry_count=5
+    while sudo lsof /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do
+        sleep 1
+        echo_warn "Still waiting for dpkg lock to be released..."
+        echo_warn "Current processes holding the lock:"
+        sudo lsof /var/lib/dpkg/lock-frontend
+        retry_count=$((retry_count - 1))
+        if [ $retry_count -le 0 ]; then
+            echo_error "Timeout waiting for dpkg lock to be released after multiple attempts"
+            exit 1
+        fi
+    done
+fi
+
 sudo apt-get update || { echo_error "apt-get update failed, exiting..."; exit 1; }
 sudo apt-get install -y network-manager iw portaudio19-dev|| { echo_error "apt-get install failed, exiting..."; exit 1; }
 
