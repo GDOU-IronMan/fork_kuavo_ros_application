@@ -1,0 +1,12 @@
+<launch>
+    <!-- 轮臂节点启动文件 -->
+    
+    <!-- 启动轮臂节点 -->
+    <node name="wheel_arm_node" pkg="wheel_arm" type="wheel_arm_node.py" output="screen">
+        <!-- 源ROS master地址 -->
+        <param name="source_master" value="http://localhost:11311" />
+        <!-- 目标ROS master地址 -->
+        <param name="target_master" value="http://localhost:11312" />
+    </node>
+    
+</launch>
