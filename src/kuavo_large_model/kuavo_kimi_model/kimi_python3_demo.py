@@ -29,7 +29,7 @@ from openai import OpenAI
 from openai.types.chat.chat_completion import Choice
 import re
 import requests
-from get_rgb_index import CameraManager
+from rgb_device_select import CameraManager
 from tts_ws_python3_demo import tts_xunfei
 file_format = "pcm"  # 支持 mp3/flac/pcm
 
@@ -102,7 +102,7 @@ def recorder():
         wf.writeframes(b''.join(frames))
 
 def kimi_vision_chat(text):
-    for _ in range(10):  # 丢弃10帧确保清空缓冲区
+    for _ in range(80):  # 丢弃10帧确保清空缓冲区
         cap.read()
 
     ret, frame = cap.read()
@@ -324,4 +324,3 @@ if __name__ == '__main__':
         cap.release()
         cv2.destroyAllWindows()
         print("资源已释放，程序退出")
-
