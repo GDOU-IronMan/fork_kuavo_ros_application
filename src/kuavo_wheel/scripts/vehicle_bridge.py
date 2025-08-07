@@ -3,13 +3,14 @@ import os
 import time
 import multiprocessing
 import rospy
-from std_msgs.msg import String
 from nav_msgs.msg import Odometry
 import signal
 import sys
 from geometry_msgs.msg import Twist
+import copy
 
-def kuavo_process(cmd_vel_queue, odom_queue, master_uri):
+
+def kuavo_process(master_uri, shared_data):
     """kuavo进程 - 订阅cmd_vel，发布odom，连接到 ROS Master A"""
     try:
         # 彻底清理和重新设置环境变量
@@ -17,7 +18,7 @@ def kuavo_process(cmd_vel_queue, odom_queue, master_uri):
         # 重新设置必要的环境变量
         os.environ['ROS_MASTER_URI'] = master_uri
         os.environ['ROS_ROOT'] = '/opt/ros/noetic/share/ros'
-        os.environ['ROS_IP'] = rospy.get_param('~kuavo_slave_ip', '192.168.26.12')
+        os.environ['ROS_IP'] = '192.168.26.12'
         os.environ['ROS_PACKAGE_PATH'] = '/opt/ros/noetic/share'
         os.environ['ROS_ETC_DIR'] = '/opt/ros/noetic/etc/ros'
         os.environ['ROS_DISTRO'] = 'noetic'
@@ -39,13 +40,11 @@ def kuavo_process(cmd_vel_queue, odom_queue, master_uri):
         # 创建odom发布者
         odom_pub = rospy.Publisher('/odom', Odometry, queue_size=10)
         print("[Kuavo Process] Publisher created for /odom")
-        
+        global global_cmd_vel_msg
+
         def cmd_vel_callback(msg):
-            # 将Twist消息转换为字符串并放入队列
-            cmd_vel_str = f"{msg.linear.x},{msg.linear.y},{msg.linear.z},{msg.angular.x},{msg.angular.y},{msg.angular.z}"
-            cmd_vel_queue.put(cmd_vel_str)
-            # print(f"[Kuavo Process] Received cmd_vel: linear=({msg.linear.x:.2f}, {msg.linear.y:.2f}, {msg.linear.z:.2f}), angular=({msg.angular.x:.2f}, {msg.angular.y:.2f}, {msg.angular.z:.2f})")
-        
+            with shared_data['cmd_vel_lock']:
+                shared_data['cmd_vel_data'] = copy.deepcopy(msg)
         rospy.Subscriber('/cmd_vel', Twist, cmd_vel_callback)
         print("[Kuavo Process] Subscribed to /cmd_vel")
         
@@ -53,11 +52,11 @@ def kuavo_process(cmd_vel_queue, odom_queue, master_uri):
         rate = rospy.Rate(10)
         while not rospy.is_shutdown():
             try:
-                # 从队列获取odom消息并发布
-                if not odom_queue.empty():
-                    odom_msg = odom_queue.get(timeout=1)
-                    odom_pub.publish(odom_msg)
-                    # print(f"[Kuavo Process] Sent odom to /odom")
+                # 从共享数据获取odom消息并发布
+                with shared_data['odom_lock']:
+                    if shared_data['odom_data'] is not None:
+                        odom_pub.publish(shared_data['odom_data'])
+                        # print(f"[Kuavo Process] Sent odom to /odom")
             except Exception as e:
                 # 队列为空或其他错误，继续循环
                 pass
@@ -66,7 +65,7 @@ def kuavo_process(cmd_vel_queue, odom_queue, master_uri):
     except Exception as e:
         print(f"[Kuavo Process] Error: {e}")
 
-def wheel_process(cmd_vel_queue, odom_queue, master_uri):
+def wheel_process(master_uri, shared_data):
     """wheel进程 - 订阅odom，发布cmd_vel，连接到 ROS Master B"""
     try:
         # 彻底清理和重新设置环境变量
@@ -74,7 +73,7 @@ def wheel_process(cmd_vel_queue, odom_queue, master_uri):
         # 重新设置必要的环境变量
         os.environ['ROS_MASTER_URI'] = master_uri
         os.environ['ROS_ROOT'] = '/opt/ros/noetic/share/ros'
-        os.environ['ROS_IP'] = rospy.get_param('~wheel_slave_ip', '169.254.128.109')
+        os.environ['ROS_IP'] = '169.254.128.109'
         os.environ['ROS_PACKAGE_PATH'] = '/opt/ros/noetic/share'
         os.environ['ROS_ETC_DIR'] = '/opt/ros/noetic/etc/ros'
         os.environ['ROS_DISTRO'] = 'noetic'
@@ -88,33 +87,33 @@ def wheel_process(cmd_vel_queue, odom_queue, master_uri):
         
         # 验证连接到的 ROS Master
         try:
-            master_uri_actual = rospy.get_master().getUri()
+            master_uri_actual = rospy.get_master(os.environ).getUri()
             print(f"[Wheel Process] Actually connected to: {master_uri_actual}")
         except Exception as e:
             print(f"[Wheel Process] Error getting master URI: {e}")
         
         # 创建cmd_vel发布者
-        cmd_vel_pub = rospy.Publisher('/base_cmd_vel', String, queue_size=10)
+        cmd_vel_pub = rospy.Publisher('/base_cmd_vel', Twist, queue_size=10)
         print("[Wheel Process] Publisher created for /base_cmd_vel")
         
         def odom_callback(msg):
-            # 将Odometry消息放入队列
-            odom_queue.put(msg)
-            # print(f"[Wheel Process] Received odom: position=({msg.pose.pose.position.x:.2f}, {msg.pose.pose.position.y:.2f}, {msg.pose.pose.position.z:.2f})")
         
+            with shared_data['odom_lock']:
+                shared_data['odom_data'] = copy.deepcopy(msg)
         rospy.Subscriber('/odom', Odometry, odom_callback)
         print("[Wheel Process] Subscribed to /odom")
         
         # 发布cmd_vel消息
         rate = rospy.Rate(10)
+        global global_cmd_vel_msg
         while not rospy.is_shutdown():
             try:
-                # 从队列获取cmd_vel消息并发布
-                if not cmd_vel_queue.empty():
-                    data = cmd_vel_queue.get(timeout=1)
-                    msg = String(data=data)
-                    cmd_vel_pub.publish(msg)
-                    # print(f"[Wheel Process] Sent cmd_vel to /base_cmd_vel")
+                # 从共享数据获取cmd_vel消息并发布
+                with shared_data['cmd_vel_lock']:
+                    if shared_data['cmd_vel_data'] is not None:
+                        cmd_vel_pub.publish(shared_data['cmd_vel_data'])
+                        # print(shared_data['cmd_vel_data'])
+                print(f"[Wheel Process] Sent {global_cmd_vel_msg} to /base_cmd_vel")
             except Exception as e:
                 # 队列为空或其他错误，继续循环
                 pass
@@ -124,14 +123,12 @@ def wheel_process(cmd_vel_queue, odom_queue, master_uri):
         print(f"[Wheel Process] Error: {e}")
 
 def main():
-    # 初始化ROS节点以读取参数
-    rospy.init_node('vehicle_bridge_main', anonymous=True)
     
     # 从参数服务器读取配置
-    kuavo_master = rospy.get_param('~kuavo_master', 'http://192.168.26.1:11311')
-    wheel_master = rospy.get_param('~wheel_master', 'http://10.10.20.53:11311')
-    kuavo_slave_ip = rospy.get_param('~kuavo_slave_ip', '192.168.26.12')
-    wheel_slave_ip = rospy.get_param('~wheel_slave_ip', '169.254.128.109')
+    kuavo_master = 'http://192.168.26.1:11311'
+    wheel_master = 'http://169.254.128.2:11311'
+    kuavo_slave_ip = '192.168.26.12'
+    wheel_slave_ip = '169.254.128.109'
 
     print(f"Starting ROS Bridge...")
     print(f"  Kuavo Master: {kuavo_master}")
@@ -140,16 +137,18 @@ def main():
     print(f"  Wheel Slave IP: {wheel_slave_ip}")
     print("")
 
-    # 进程通信队列
-    cmd_vel_queue = multiprocessing.Queue()
-    odom_queue = multiprocessing.Queue()    
-
+    manager = multiprocessing.Manager()
+    shared_data = manager.dict()
+    shared_data['cmd_vel_data'] = None
+    shared_data['odom_data'] = None
+    shared_data['cmd_vel_lock'] = manager.Lock()
+    shared_data['odom_lock'] = manager.Lock()
     # 创建两个进程
     # Kuavo进程: 订阅cmd_vel，发布odom
-    kuavo_proc = multiprocessing.Process(target=kuavo_process, args=(cmd_vel_queue, odom_queue, kuavo_master))
+    kuavo_proc = multiprocessing.Process(target=kuavo_process, args=(kuavo_master, shared_data))
     
     # Wheel进程: 订阅odom，发布cmd_vel
-    wheel_proc = multiprocessing.Process(target=wheel_process, args=(cmd_vel_queue, odom_queue, wheel_master))
+    wheel_proc = multiprocessing.Process(target=wheel_process, args=(wheel_master, shared_data))
 
     try:
         # 启动两个进程
