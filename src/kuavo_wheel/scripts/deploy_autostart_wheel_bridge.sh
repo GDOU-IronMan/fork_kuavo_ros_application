@@ -46,7 +46,7 @@ echo "Current ROS_IP: $ROS_IP"
 sed -i "s|^Environment=ROS_MASTER_URI=.*|Environment=ROS_MASTER_URI=$ROS_MASTER_URI|" $KUAVO_WHEEL_BRIDGE_SERVICE
 sed -i "s|^Environment=ROS_IP=.*|Environment=ROS_IP=$ROS_IP|" $KUAVO_WHEEL_BRIDGE_SERVICE
 sed -i "s|^Environment=KUAVO_ROS_APPLICATION_WS_PATH=.*|Environment=KUAVO_ROS_APPLICATION_WS_PATH=$KUAVO_ROS_APPLICATION_WS_PATH|" $KUAVO_WHEEL_BRIDGE_SERVICE
-sed -i "s|^ExecStart=.*|ExecStart=$START_VEHICLE_BRIDGE|" $KUAVO_WHEEL_BRIDGE_SERVICE
+sed -i "s|^ExecStart=.*|ExecStart=$START_WHEEL_BRIDGE|" $KUAVO_WHEEL_BRIDGE_SERVICE
 
 # 复制服务文件到系统目录
 sudo cp $KUAVO_WHEEL_BRIDGE_SERVICE /etc/systemd/system/
