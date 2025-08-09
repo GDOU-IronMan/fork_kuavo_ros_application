@@ -266,8 +266,8 @@ class Client():
 if __name__ == '__main__':
     try:
         logging.basicConfig()
-        app_id = "XXXXXXXX"    #替换为实际的app_id
-        api_key = "XXXXXXXXXXXXXXXXXXX"   #替换为实际的api_key
+        app_id = "XXXXXXXX"    #替换为rtasr实际的app_id
+        api_key = "XXXXXXXXXXXXXXXXXXX"   #替换为rtasr实际的api_key
         
         # 创建ROS音频发布器实例
         audio_publisher = ROSAudioPublisher()

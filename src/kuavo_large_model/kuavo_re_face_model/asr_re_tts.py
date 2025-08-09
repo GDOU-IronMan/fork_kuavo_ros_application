@@ -165,9 +165,9 @@ def on_open(ws):
 
 def tts_xunfei(text):
     global wsParam
-    wsParam = Ws_Param(APPID='XXXXXXXX', APISecret='XXXXXXXXXXXXXXXXXXXXXXXXXX',#替换为tts相关接口信息
+    wsParam = Ws_Param(APPID='XXXXXXXX', APISecret='XXXXXXXXXXXXXXXXXXXXXXXXXX',
                       APIKey='XXXXXXXXXXXXXXXXXXXXXXXXXXXX',
-                      Text=text)
+                      Text=text)#替换为tts实际的app_id,APISecret,APIKey
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
     ws = websocket.WebSocketApp(wsUrl, on_message=on_message, on_error=on_error, on_close=on_close)
@@ -176,8 +176,8 @@ def tts_xunfei(text):
 
 class ASRClient:
     def __init__(self, ros_audio_pub):
-        self.app_id = "XXXXXXXX"    # 替换为实际rtasr的app_id
-        self.api_key = "XXXXXXXXXXXXXXXXXXXXXXX"   # 替换为实际的api_key
+        self.app_id = "XXXXXXXX"    # 替换为rtasr实际的app_id
+        self.api_key = "XXXXXXXXXXXXXXXXXXXXXXX"   # 替换为rtasr实际的api_key
         self.face_detector = FaceDetect()
         self.running = True
         self.ros_audio_pub = ros_audio_pub

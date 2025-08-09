@@ -138,7 +138,7 @@ def tts_xunfei(text):
     global wsParam
     wsParam = Ws_Param(APPID='XXXXXXX', APISecret='XXXXXXXXXXXXXXXXXXXXXXXXX',      
                        APIKey='XXXXXXXXXXXXXXXXXXXXXXXXXXXX',
-                       Text=text)       #替换为实际的app_id,APISecret,APIKey
+                       Text=text)       #替换为tts实际的app_id,APISecret,APIKey
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
     ws = websocket.WebSocketApp(wsUrl, on_message=on_message, on_error=on_error, on_close=on_close)

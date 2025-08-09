@@ -168,7 +168,7 @@ def kimi_vision_chat(text):
     print(f"图片已保存: picture.jpg")
 
     client = OpenAI(
-        api_key="XXXXXXXXXXXXXXXXXXXXXXXXXXX",  # 替换为实际的api_key
+        api_key="XXXXXXXXXXXXXXXXXXXXXXXXXXX",  # 替换为moonshot实际的api_key
         base_url="https://api.moonshot.cn/v1",
     )
     
@@ -218,7 +218,7 @@ def search_impl(arguments: Dict[str, Any]) -> Any:
 def chat(messages) -> Choice:
     client = OpenAI(
         base_url="https://api.moonshot.cn/v1",
-        api_key="XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",  # 替换为实际的api_key
+        api_key="XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",  # 替换为moonshot实际的api_key
     )
     completion = client.chat.completions.create(
         model="moonshot-v1-128k",
@@ -361,8 +361,8 @@ class Client():
 if __name__ == '__main__':
     try:
         logging.basicConfig()
-        app_id = "XXXXXXXX"    #替换为实际的app_id
-        api_key = "XXXXXXXXXXXXXXXXXXXXX"   #替换为实际的api_key
+        app_id = "XXXXXXXX"    #替换为rtasr实际的app_id
+        api_key = "XXXXXXXXXXXXXXXXXXXXX"   #替换为rtasr实际的api_key
         
         # 创建ROS Kimi聊天机器人实例
         ros_bot = ROSKimiChatBot()
