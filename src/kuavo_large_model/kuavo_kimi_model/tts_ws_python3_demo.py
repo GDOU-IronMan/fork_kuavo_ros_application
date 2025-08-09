@@ -46,7 +46,7 @@ class Ws_Param(object):
         # 公共参数(common)
         self.CommonArgs = {"app_id": self.APPID}
         # 业务参数(business)，更多个性化参数可在官网查看
-        self.BusinessArgs = {"aue": "lame", "sfl" : 1, "auf": "audio/L16;rate=16000", "vcn": "xiaoyan", "tte": "utf8"}
+        self.BusinessArgs = {"aue": "raw", "auf": "audio/L16;rate=16000", "vcn": "xiaoyan", "tte": "utf8"}
         self.Data = {"status": 2, "text": str(base64.b64encode(self.Text.encode('utf-8')), "UTF8")}
         #使用小语种须使用以下方式，此处的unicode指的是 utf16小端的编码方式，即"UTF-16LE"”
         #self.Data = {"status": 2, "text": str(base64.b64encode(self.Text.encode('utf-16')), "UTF8")}
@@ -101,7 +101,7 @@ def on_message(ws, message):
             print("sid:%s call error:%s code is:%s" % (sid, errMsg, code))
         else:
 
-            with open('./output.mp3', 'ab') as f:
+            with open('./output.pcm', 'ab') as f:
                 f.write(audio)
 
     except Exception as e:
@@ -129,16 +129,16 @@ def on_open(ws):
         d = json.dumps(d)
         print("------>开始发送文本数据")
         ws.send(d)
-        if os.path.exists('./output.mp3'):
-            os.remove('./output.mp3')
+        if os.path.exists('./output.pcm'):
+            os.remove('./output.pcm')
 
     thread.start_new_thread(run, ())
 
 def tts_xunfei(text):
     global wsParam
-    wsParam = Ws_Param(APPID='XXXXX', APISecret='XXXXX',
-                       APIKey='XXXXX',
-                       Text=text)
+    wsParam = Ws_Param(APPID='XXXXXXXX', APISecret='XXXXXXXXXXXXXXXXXXXXXX',
+                       APIKey='XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
+                       Text=text)#替换为tts实际的app_id,APISecret,APIKey
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
     ws = websocket.WebSocketApp(wsUrl, on_message=on_message, on_error=on_error, on_close=on_close)

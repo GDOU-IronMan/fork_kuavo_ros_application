@@ -29,9 +29,13 @@ from openai import OpenAI
 from openai.types.chat.chat_completion import Choice
 import re
 import requests
+import numpy as np
+import rospy
+from std_msgs.msg import Int16MultiArray
 from rgb_device_select import CameraManager
 from tts_ws_python3_demo import tts_xunfei
-file_format = "pcm"  # 支持 mp3/flac/pcm
+
+file_format = "pcm"  # 支持 pcm
 
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
@@ -42,7 +46,58 @@ SILENCE_DURATION = 1  # 录音结束后静默持续时间（秒）
 RECORD_SECONDS = 60  # 最大录音时间
 INPUT_FILE = "input.pcm"
 
+class ROSKimiChatBot:
+    def __init__(self):
+        # 初始化ROS节点
+        rospy.init_node('kimi_voice_chat_bot', anonymous=True)
+        
+        # 创建音频数据发布器，发布Int16MultiArray格式的音频数据
+        self.audio_data_pub = rospy.Publisher('/audio_data', Int16MultiArray, queue_size=10)
+        
+        # 等待发布器连接
+        rospy.sleep(1)
+        
+        print("ROS Kimi语音视觉聊天机器人已启动")
 
+    def publish_pcm_audio_data(self, pcm_file_path, sample_rate=16000, chunk_size=1024):
+        """将PCM文件按照int16格式发布到audio_data话题"""
+        try:
+            print(f"开始发布PCM音频数据: {pcm_file_path}")
+            
+            # 直接读取PCM文件(假设是16位有符号整数格式)
+            with open(pcm_file_path, 'rb') as f:
+                pcm_data = f.read()
+            
+            # 将字节数据转换为int16数组
+            audio_array = np.frombuffer(pcm_data, dtype=np.int16)
+            print(f"音频长度: {len(audio_array)} 采样点, {len(audio_array)/sample_rate:.2f}秒")
+            
+            # 分块发送音频数据
+            for i in range(0, len(audio_array), chunk_size):
+                if rospy.is_shutdown():
+                    break
+                
+                # 获取当前音频块
+                audio_chunk = audio_array[i:i+chunk_size]
+                
+                # 创建音频消息
+                msg = Int16MultiArray()
+                msg.data = audio_chunk.tolist()
+                
+                # 发布消息到 /audio_data 话题
+                self.audio_data_pub.publish(msg)
+                
+                # 控制发送频率,保证音频连续播放
+                duration = chunk_size / sample_rate
+                time.sleep(duration * 0.8)  # 稍微快一点避免断续
+                
+        except FileNotFoundError:
+            print(f"错误: 找不到文件 {pcm_file_path}")
+        except Exception as e:
+            print(f"发布失败: {str(e)}")
+
+# 全局发布器实例
+ros_bot = None
 
 def recorder():
     # 初始化PyAudio
@@ -87,8 +142,6 @@ def recorder():
             # 达到最大录音时间，自动停止
             break
 
-    # print("收到")
-
     # 关闭流
     stream.stop_stream()
     stream.close()
@@ -102,18 +155,20 @@ def recorder():
         wf.writeframes(b''.join(frames))
 
 def kimi_vision_chat(text):
-    for _ in range(80):  # 丢弃10帧确保清空缓冲区
+    global ros_bot
+    for _ in range(80):  # 丢弃80帧确保清空缓冲区
         cap.read()
 
     ret, frame = cap.read()
     if not ret:
         print("无法获取画面")
+        return
 
     cv2.imwrite('picture.jpg', frame)
     print(f"图片已保存: picture.jpg")
 
     client = OpenAI(
-        api_key="XXXXX",  # 替换为实际的api_key
+        api_key="XXXXXXXXXXXXXXXXXXXXXXXXXXX",  # 替换为moonshot实际的api_key
         base_url="https://api.moonshot.cn/v1",
     )
     
@@ -128,7 +183,7 @@ def kimi_vision_chat(text):
     completion = client.chat.completions.create(
         model="moonshot-v1-8k-vision-preview",
         messages=[
-            {"role": "system", "content": "你叫夸父，是由乐聚机器人研发的功能丰富的人形机器人，回答要简洁专业，控制在60字内,我输出给你的是你摄像头看到的画面，你可以回答“我看到了......”。"},
+            {"role": "system", "content": "你叫夸父，是由乐聚机器人研发的功能丰富的人形机器人，回答要简洁专业，控制在60字内,我输出给你的是你摄像头看到的画面，你可以回答我看到了......。"},
             {
                 "role": "user",
                 "content": [
@@ -147,11 +202,15 @@ def kimi_vision_chat(text):
         ],
     )
     
-    print("提问：",text)
-    print("回答：",completion.choices[0].message.content)  # 在这里将模型生成的回复返回给用户
+    print("提问：", text)
+    print("回答：", completion.choices[0].message.content)
 
+    # 调用TTS
     tts_xunfei(completion.choices[0].message.content)
-    os.system("play -q output.mp3")
+    
+    # 将PCM音频数据发布到ROS话题 /audio_data
+    if os.path.exists("output.pcm") and ros_bot:
+        ros_bot.publish_pcm_audio_data("output.pcm")
 
 def search_impl(arguments: Dict[str, Any]) -> Any:
     return arguments
@@ -159,7 +218,7 @@ def search_impl(arguments: Dict[str, Any]) -> Any:
 def chat(messages) -> Choice:
     client = OpenAI(
         base_url="https://api.moonshot.cn/v1",
-        api_key="XXXXX",  # 替换为实际的api_key
+        api_key="XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",  # 替换为moonshot实际的api_key
     )
     completion = client.chat.completions.create(
         model="moonshot-v1-128k",
@@ -177,7 +236,8 @@ def chat(messages) -> Choice:
     return completion.choices[0]
 
 def kimi_network_chat(text):
-
+    global ros_bot
+    
     messages = [
         {"role": "system", "content": "你叫夸父，是由乐聚机器人研发的功能丰富的人形机器人，回答要简洁专业，控制在60字内."},
     ]
@@ -209,11 +269,15 @@ def kimi_network_chat(text):
                     "content": json.dumps(tool_result),  # 约定使用字符串格式向 Kimi 大模型提交工具调用结果，因此在这里使用 json.dumps 将执行结果序列化成字符串
                 })
 
-    print("提问：",text)
-    print(choice.message.content)  # 在这里将模型生成的回复返回给用户
+    print("提问：", text)
+    print("回答：", choice.message.content)
 
+    # 调用TTS
     tts_xunfei(choice.message.content)
-    os.system("play -q output.mp3")
+    
+    # 将PCM音频数据发布到ROS话题 /audio_data
+    if os.path.exists("output.pcm") and ros_bot:
+        ros_bot.publish_pcm_audio_data("output.pcm")
 
 class Client():
     def __init__(self):
@@ -295,19 +359,24 @@ class Client():
 
 
 if __name__ == '__main__':
-    logging.basicConfig()
-    app_id = "XXXXX"  # 替换为实际的app_id
-    api_key = "XXXXX"  # 替换为实际的api_key
-    cam_manager = CameraManager()
-    rgb_index = cam_manager.get_rgb_camera_index()
-    cap = cv2.VideoCapture(rgb_index)  # 替换为实际的摄像头设备索引
     try:
-        while True:
+        logging.basicConfig()
+        app_id = "XXXXXXXX"    #替换为rtasr实际的app_id
+        api_key = "XXXXXXXXXXXXXXXXXXXXX"   #替换为rtasr实际的api_key
+        
+        # 创建ROS Kimi聊天机器人实例
+        ros_bot = ROSKimiChatBot()
+        
+        cam_manager = CameraManager()
+        rgb_index = cam_manager.get_rgb_camera_index()
+        cap = cv2.VideoCapture(rgb_index)  # 替换为实际的摄像头设备索引
+        
+        while not rospy.is_shutdown():
             recorder()
             file_path = "input.pcm"
             client = Client()
             client.send(file_path)
-            client.trecv.join()  # 确保 recv 线程完
+            client.trecv.join()  # 确保 recv 线程完成
             pattern = r"联网|查询|搜"  # 联网搜索关键词
             # 在主函数中调用 kimi_network_chat，kimi_vision_chat
             if client.sentence:
@@ -315,12 +384,14 @@ if __name__ == '__main__':
                     kimi_network_chat(client.sentence)
                 else:
                     kimi_vision_chat(client.sentence)
+                    
+    except rospy.ROSInterruptException:
+        print("ROS节点被中断")
     except KeyboardInterrupt:
-        # 捕获Ctrl+C异常
         print("\n检测到Ctrl+C，正在清理资源...")
-    
     finally:
         # 无论是否发生异常，都执行清理操作
-        cap.release()
+        if 'cap' in locals():
+            cap.release()
         cv2.destroyAllWindows()
         print("资源已释放，程序退出")
