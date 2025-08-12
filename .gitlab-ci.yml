@@ -26,8 +26,8 @@ deploy_to_opensource:
     - echo "Downloading MIT license template..."
     - |
       if ! wget -qO - https://kuavo.lejurobot.com/statics/test_not_exist_mit_license.txt | sed "s/<YEAR>/$(date +%Y)/g; s/<COPYRIGHT HOLDER>/Leju（Shenzhen）Robotics Co.Ltd./g" > LICENSE; then
-        echo "Error: Failed to download MIT license template. Please check the URL or network connection."
-        echo "Restoring working directory..."
+        echo -e "\033[31mError: Failed to download MIT license template. Please check the URL or network connection.\033[0m"
+        echo -e "\033[31mRestoring working directory...\033[0m"
         git reset --hard HEAD
         git clean -df
         exit 1
