@@ -1,6 +1,8 @@
 stages:
   - deploy_to_opensource
-
+  - build_kuavo_slam_docker_image
+  - build_kuavo_slam_docker_image_4test
+  
 # 监听 dev 和 master 分支
 deploy_to_opensource:
   stage: deploy_to_opensource
@@ -22,7 +24,42 @@ deploy_to_opensource:
         git push origin $CI_COMMIT_BRANCH;
       fi
     - git reset --hard origin/$CI_COMMIT_BRANCH
-    - git clean -df
+    - echo "执行 catkin build 进行编译测试...."
+    - |
+      echo "设置ROS环境并执行编译..."
+      source /opt/ros/noetic/setup.bash
+
+      sudo apt-get update
+      pip3 install --user --upgrade catkin-tools
+      export PATH=$HOME/.local/bin:$PATH
+      catkin --version
+
+      echo "确认 catkin 命令可用"
+      if ! command -v catkin > /dev/null; then
+        echo "catkin 命令未找到，构建失败"
+        exit 1
+      fi
+
+      if [ -d ".catkin_tools" ]; then
+        echo "检测到已初始化的 catkin workspace，执行 clean..."
+        catkin clean --workspace $CI_PROJECT_DIR -y
+      else
+        echo "尚未初始化 catkin workspace，跳过 clean。"
+      fi
+
+      echo "安装 ros 包所需依赖...."
+      chmod +x ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh
+      ./src/ros_audio/kuavo_audio_player/scripts/deploy_autostart_h12pro.sh -ci || echo "依赖安装脚本执行失败，但继续执行后续步骤"
+
+      chmod +x ./src/kuavo_speech_synthesis/install.sh
+      sudo ./src/kuavo_speech_synthesis/install.sh
+      sudo apt-get install -y portaudio19-dev python3-pyaudio
+      pip3 install pyyaml pygame SpeechRecognition websocket-client pyserial argparse
+      catkin build --workspace $CI_PROJECT_DIR apriltag_ros
+      echo "编译 apriltag_ros 完成...."
+      catkin build --workspace $CI_PROJECT_DIR
+      echo "编译 kuavo_ros_application 完成..."
+    - git clean -df && git checkout .
     - rm .gitlab-ci.yml
     - git add . && git add -u
     - git config --global user.email $GIT_USER_EMAIL
@@ -38,3 +75,71 @@ deploy_to_opensource:
     - dev
     - master
     - /^opensource\/.*/
+
+
+# 生成 kuavo-slam docker 镜像
+build_kuavo_slam_docker_image:
+  stage: build_kuavo_slam_docker_image
+  script:
+    - echo "Build kuavo-slam docker image for test"
+    - cd $CI_PROJECT_DIR
+    - git fetch origin dev master
+    - |
+      echo "Checking for modified 'src/kuavo_slam_ws/docker/Dockerfile' in this push..."
+      # Calculate diff against dev and master
+      diff_dev=$(git diff --name-only origin/dev...HEAD)
+      diff_master=$(git diff --name-only origin/master...HEAD)
+      count_dev=$(echo "$diff_dev" | wc -l)
+      count_master=$(echo "$diff_master" | wc -l)
+      echo "count_dev: $count_dev"
+      echo "count_master: $count_master"
+      if [ "$count_dev" -lt "$count_master" ]; then changed_files="$diff_dev"; else changed_files="$diff_master"; fi
+      echo "Changed files in this push:"
+      echo "$changed_files"
+      
+      # only build kuavo-slam docker image if Dockerfile is changed
+      if echo "$changed_files" | grep -qE '^src/kuavo_slam_ws/docker/Dockerfile'; then
+        echo "Found changes in Dockerfile. Proceeding with docker image build."
+        cd ci_scripts
+        bash ./build_kuavo_slam_img/build_kuavo_slam_docker_image.sh
+        cd ..
+        echo "Docker image build completed."
+      else
+        echo "No changes in Dockerfile found in this push. Skipping docker image build."
+      fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"            # 计划流水线条件
+      when: always                                     # 总是执行
+
+# 测试: 生成 kuavo-slam docker 镜像
+build_kuavo_slam_docker_image_4test:
+  stage: build_kuavo_slam_docker_image_4test
+  script:
+    - echo "Build kuavo-slam docker image for test"
+    - cd $CI_PROJECT_DIR
+    - git fetch origin dev master
+    - |
+      echo "Checking for modified 'src/kuavo_slam_ws/docker/Dockerfile' in this push..."
+      # Calculate diff against dev and master
+      diff_dev=$(git diff --name-only origin/dev...HEAD)
+      diff_master=$(git diff --name-only origin/master...HEAD)
+      count_dev=$(echo "$diff_dev" | wc -l)
+      count_master=$(echo "$diff_master" | wc -l)
+      echo "count_dev: $count_dev"
+      echo "count_master: $count_master"
+      if [ "$count_dev" -lt "$count_master" ]; then changed_files="$diff_dev"; else changed_files="$diff_master"; fi
+      echo "Changed files in this push:"
+      echo "$changed_files"
+      
+      # only build kuavo-slam docker image if Dockerfile is changed
+      if echo "$changed_files" | grep -qE '^src/kuavo_slam_ws/docker/Dockerfile'; then
+        echo "Found changes in Dockerfile. Proceeding with docker image build."
+        cd ci_scripts
+        bash ./build_kuavo_slam_img/build_kuavo_slam_docker_image.sh
+        cd ..
+        echo "Docker image build completed."
+      else
+        echo "No changes in Dockerfile found in this push. Skipping docker image build."
+      fi
+  only:
+    - /^test-build-kuavo-slam-image.*/

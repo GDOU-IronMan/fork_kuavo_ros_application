@@ -23,12 +23,12 @@ from websocket import create_connection
 import websocket
 from urllib.parse import quote
 import logging
-# reload(sys)
-# sys.setdefaultencoding("utf8")
-import requests
+import numpy as np
+import rospy
+from std_msgs.msg import Int16MultiArray
 from tts_ws_python3_demo import tts_xunfei
-file_format = "pcm"  # 支持 mp3/flac/pcm
 
+file_format = "pcm"  # 支持 pcm
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
 RATE = 16000
@@ -38,6 +38,57 @@ SILENCE_DURATION = 1  # 录音结束后静默持续时间（秒）
 RECORD_SECONDS = 60  # 最大录音时间
 INPUT_FILE = "input.pcm"
 
+class ROSAudioPublisher:
+    def __init__(self):
+        # 初始化ROS节点
+        rospy.init_node('voice_chat_bot', anonymous=True)
+        
+        # 创建音频数据发布器，发布Int16MultiArray格式的音频数据
+        self.audio_data_pub = rospy.Publisher('/audio_data', Int16MultiArray, queue_size=10)
+        
+        # 等待发布器连接
+        rospy.sleep(1)
+        
+        print("ROS语音聊天机器人已启动")
+
+    def publish_pcm_audio_data(self, pcm_file_path, sample_rate=16000, chunk_size=1024):
+        """将PCM文件按照int16格式发布到audio_data话题"""
+        try:
+            print(f"开始发布PCM音频数据: {pcm_file_path}")
+            
+            # 直接读取PCM文件(假设是16位有符号整数格式)
+            with open(pcm_file_path, 'rb') as f:
+                pcm_data = f.read()
+            
+            # 将字节数据转换为int16数组
+            audio_array = np.frombuffer(pcm_data, dtype=np.int16)
+            print(f"音频长度: {len(audio_array)} 采样点, {len(audio_array)/sample_rate:.2f}秒")
+            
+            # 分块发送音频数据
+            for i in range(0, len(audio_array), chunk_size):
+                if rospy.is_shutdown():
+                    break
+                
+                # 获取当前音频块
+                audio_chunk = audio_array[i:i+chunk_size]
+                
+                # 创建音频消息
+                msg = Int16MultiArray()
+                msg.data = audio_chunk.tolist()
+                
+                # 发布消息到 /audio_data 话题
+                self.audio_data_pub.publish(msg)
+                
+                # 控制发送频率,保证音频连续播放
+                duration = chunk_size / sample_rate
+                time.sleep(duration * 0.8)  # 稍微快一点避免断续
+
+        except FileNotFoundError:
+            print(f"错误: 找不到文件 {pcm_file_path}")
+        except Exception as e:
+            print(f"发布失败: {str(e)}")
+# 全局发布器实例
+audio_publisher = None
 
 def chat():
     # 初始化PyAudio
@@ -50,7 +101,6 @@ def chat():
                         frames_per_buffer=CHUNK)
 
     print("请开始提问")
-    # os.system(f'play -q {START_FILE}')
 
     frames = []
     recording = False
@@ -83,8 +133,6 @@ def chat():
             # 达到最大录音时间，自动停止
             break
 
-    # print("收到")
-
     # 关闭流
     stream.stop_stream()
     stream.close()
@@ -98,6 +146,7 @@ def chat():
         wf.writeframes(b''.join(frames))
 
 def deepseek_chat(text):
+    global audio_publisher
     api_key = "XXXXX"  # 替换为实际DeepSeek API Key
     url = "https://api.deepseek.com/v1/chat/completions"
     
@@ -126,7 +175,10 @@ def deepseek_chat(text):
         
         # 调用TTS
         tts_xunfei(reply)
-        os.system("play -q output.mp3")
+        
+        # 将PCM音频数据发布到ROS话题 /audio_data
+        if os.path.exists("output.pcm") and audio_publisher:
+            audio_publisher.publish_pcm_audio_data("output.pcm")
         
     except requests.exceptions.HTTPError as err:
         print(f"HTTP错误: {err}")
@@ -187,9 +239,6 @@ class Client():
                 if result_dict["action"] == "result":
                     result_1 = result_dict
                     data_str = result_1["data"]
-                    # result_2 = json.loads(result_1["cn"])
-                    # result_3 = json.loads(result_2["st"])
-                    # result_4 = json.loads(result_3["rt"])
                     print("rtasr result: " + result_1["data"])
 
                 if result_dict["action"] == "error":
@@ -205,7 +254,6 @@ class Client():
                         words.append(cw['w'])
 
             self.sentence = ''.join(words)
-            # print(self.sentence)
 
         except websocket.WebSocketConnectionClosedException:
             print("receive result end")
@@ -216,16 +264,25 @@ class Client():
 
 
 if __name__ == '__main__':
-    logging.basicConfig()
-    app_id = "XXXXX"    #替换为实际的app_id
-    api_key = "XXXXX"   #替换为实际的api_key
-    while True:
-        chat()
-        file_path = "input.pcm"
-        client = Client()
-        client.send(file_path)
-        client.trecv.join()  # 确保 recv 线程完
-        # 在主函数中调用 minimax
-        if client.sentence:
-            deepseek_chat(client.sentence)
-
+    try:
+        logging.basicConfig()
+        app_id = "XXXXXXXX"    #替换为rtasr实际的app_id
+        api_key = "XXXXXXXXXXXXXXXXXXX"   #替换为rtasr实际的api_key
+        
+        # 创建ROS音频发布器实例
+        audio_publisher = ROSAudioPublisher()
+        
+        while not rospy.is_shutdown():
+            chat()
+            file_path = "input.pcm"
+            client = Client()
+            client.send(file_path)
+            client.trecv.join()  # 确保 recv 线程完成
+            # 在主函数中调用 deepseek_chat
+            if client.sentence:
+                deepseek_chat(client.sentence)
+                
+    except rospy.ROSInterruptException:
+        print("程序被中断")
+    except Exception as e:
+        print(f"程序运行出错: {e}")

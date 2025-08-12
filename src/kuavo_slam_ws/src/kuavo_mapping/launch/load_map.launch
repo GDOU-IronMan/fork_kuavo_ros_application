@@ -1,6 +1,7 @@
 <launch>
-  <arg name="pcd_file" default="" />
-  <arg name="map_file" default="" />
+  <arg name="map" default="" />
+  <arg name="crop_box" default="false"/>
+  <arg name="rviz" default="true" />
   
   <!-- 不保存 fast_lio 算法生成的 pointcloud -->
   <param name="/pcd_save/pcd_save_en" type="bool" value="false" />
@@ -13,16 +14,11 @@
 
   <!-- 启动 fast_lio -->
   <include file="$(find fast_lio)/launch/mapping_mid360.launch">
+    <arg name="rviz" value="$(arg rviz)" />
     <arg name="rviz_config" value="$(find kuavo_mapping)/rviz/load_map.rviz" />
   </include>
+  <rosparam file="$(find kuavo_mapping)/config/mid360_filter.yaml" command="load" />
+  <param name="crop_box/enable" value="$(arg crop_box)" />
   
-	<node pkg="tf" type="static_transform_publisher" name="odom_to_map" args="0 0 0 0 0 0 map odom 100" />
-
-  <!-- 加载点云 -->
-  <node name="pcl_ros" pkg="pcl_ros" type="pcd_to_pointcloud"
-      args="$(env HOME)/pcd/$(arg pcd_file) 1 _frame_id:=odom" output="screen" />
-
-  <!-- 加载 2D 地图-->
-  <node name="map_server" pkg="map_server" type="map_server"
-    args="$(env HOME)/maps/$(arg map_file)" output="screen" />
+  <node pkg="kuavo_mapping" type="map_manager.py" name="map_manager" output="screen" args="--map $(arg map)" />
 </launch>

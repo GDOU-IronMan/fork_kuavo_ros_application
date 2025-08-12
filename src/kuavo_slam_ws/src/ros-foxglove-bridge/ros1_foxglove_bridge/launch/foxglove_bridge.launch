@@ -1,7 +1,7 @@
 <launch>
   <arg name="port"                              default="8765" />
   <arg name="address"                           default="0.0.0.0" />
-  <arg name="tls"                               default="true" />
+  <arg name="tls"                               default="false" />
   <arg name="certfile"                          default="$(env HOME)/.tls/cert.pem" />
   <arg name="keyfile"                           default="$(env HOME)/.tls/key.pem" />
   <arg name="topic_whitelist"                   default="['.*']" />
@@ -32,9 +32,10 @@
     <param name="send_buffer_limit"                 type="int"        value="$(arg send_buffer_limit)" />
     <param name="service_type_retrieval_timeout_ms" type="int"        value="$(arg service_type_retrieval_timeout_ms)" />
 
-    <rosparam param="topic_whitelist"         subst_value="True">$(arg topic_whitelist)</rosparam>
+    <!-- <rosparam param="topic_whitelist"         subst_value="True">$(arg topic_whitelist)</rosparam> -->
+    <rosparam file="$(find foxglove_bridge)/ros1_foxglove_bridge/config/topic_whilelist.yaml" command="load" />
+    <rosparam file="$(find foxglove_bridge)/ros1_foxglove_bridge/config/service_whitelist.yaml" command="load" />
     <rosparam param="param_whitelist"         subst_value="True">$(arg param_whitelist)</rosparam>
-    <rosparam param="service_whitelist"       subst_value="True">$(arg service_whitelist)</rosparam>
     <rosparam param="client_topic_whitelist"  subst_value="True">$(arg client_topic_whitelist)</rosparam>
     <rosparam param="capabilities"            subst_value="True">$(arg capabilities)</rosparam>
     <rosparam param="asset_uri_allowlist"     subst_value="True">$(arg asset_uri_allowlist)</rosparam>

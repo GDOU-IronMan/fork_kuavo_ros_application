@@ -12,13 +12,17 @@ from websocket import create_connection
 import websocket
 from urllib.parse import quote, urlencode
 import logging
+import numpy as np
 import rospy
+from std_msgs.msg import Int16MultiArray
 from face_detect import FaceDetect
 import ssl
 from wsgiref.handlers import format_date_time
 from datetime import datetime
 from time import mktime
 import _thread as thread
+import signal
+import sys
 
 # 音频参数设置
 FORMAT = pyaudio.paInt16
@@ -30,6 +34,55 @@ SILENCE_DURATION = 1  # 录音结束后静默持续时间（秒）
 RECORD_SECONDS = 60  # 最大录音时间
 INPUT_FILE = "input.pcm"
 
+class ROSAudioPublisher:
+    def __init__(self):
+      
+        
+        # 创建音频数据发布器，发布Int16MultiArray格式的音频数据
+        self.audio_data_pub = rospy.Publisher('/audio_data', Int16MultiArray, queue_size=10)
+        
+        # 等待发布器连接
+        rospy.sleep(1)
+        
+        print("ROS人脸识别语音机器人已启动")
+
+    def publish_pcm_audio_data(self, pcm_file_path, sample_rate=16000, chunk_size=1024):
+        """将PCM文件按照int16格式发布到audio_data话题"""
+        try:
+            print(f"开始发布PCM音频数据: {pcm_file_path}")
+            
+            # 直接读取PCM文件(假设是16位有符号整数格式)
+            with open(pcm_file_path, 'rb') as f:
+                pcm_data = f.read()
+            
+            # 将字节数据转换为int16数组
+            audio_array = np.frombuffer(pcm_data, dtype=np.int16)
+            print(f"音频长度: {len(audio_array)} 采样点, {len(audio_array)/sample_rate:.2f}秒")
+            
+            # 分块发送音频数据
+            for i in range(0, len(audio_array), chunk_size):
+                if rospy.is_shutdown():
+                    break
+                
+                # 获取当前音频块
+                audio_chunk = audio_array[i:i+chunk_size]
+                
+                # 创建音频消息
+                msg = Int16MultiArray()
+                msg.data = audio_chunk.tolist()
+                
+                # 发布消息到 /audio_data 话题
+                self.audio_data_pub.publish(msg)
+                
+                # 控制发送频率,保证音频连续播放
+                duration = chunk_size / sample_rate
+                time.sleep(duration * 0.8)  # 稍微快一点避免断续
+                
+        except FileNotFoundError:
+            print(f"错误: 找不到文件 {pcm_file_path}")
+        except Exception as e:
+            print(f"发布失败: {str(e)}")
+
 class Ws_Param(object):
     def __init__(self, APPID, APIKey, APISecret, Text):
         self.APPID = APPID
@@ -38,7 +91,8 @@ class Ws_Param(object):
         self.Text = Text
 
         self.CommonArgs = {"app_id": self.APPID}
-        self.BusinessArgs = {"aue": "lame", "sfl": 1, "auf": "audio/L16;rate=16000", "vcn": "xiaoyan", "tte": "utf8"}
+        # 修改为输出PCM格式
+        self.BusinessArgs = {"aue": "raw", "auf": "audio/L16;rate=16000", "vcn": "xiaoyan", "tte": "utf8"}
         self.Data = {"status": 2, "text": str(base64.b64encode(self.Text.encode('utf-8')), "UTF8")}
 
     def create_url(self):
@@ -81,7 +135,8 @@ def on_message(ws, message):
             errMsg = message["message"]
             print("sid:%s call error:%s code is:%s" % (sid, errMsg, code))
         else:
-            with open('./output.mp3', 'ab') as f:
+            # 修改为保存PCM格式
+            with open('./output.pcm', 'ab') as f:
                 f.write(audio)
 
     except Exception as e:
@@ -102,16 +157,17 @@ def on_open(ws):
         d = json.dumps(d)
         print("------>开始发送文本数据")
         ws.send(d)
-        if os.path.exists('./output.mp3'):
-            os.remove('./output.mp3')
+        # 修改为删除PCM文件
+        if os.path.exists('./output.pcm'):
+            os.remove('./output.pcm')
 
     thread.start_new_thread(run, ())
 
 def tts_xunfei(text):
     global wsParam
-    wsParam = Ws_Param(APPID='9b3d20cd', APISecret='Y2E5ZGMxNDRmMjk3MDM5MGM5NjQxNjY5',
-                      APIKey='c1189be20e2326f846de2180f3f4ed38',
-                      Text=text)
+    wsParam = Ws_Param(APPID='XXXXXXXX', APISecret='XXXXXXXXXXXXXXXXXXXXXXXXXX',
+                      APIKey='XXXXXXXXXXXXXXXXXXXXXXXXXXXX',
+                      Text=text)#替换为tts实际的app_id,APISecret,APIKey
     websocket.enableTrace(False)
     wsUrl = wsParam.create_url()
     ws = websocket.WebSocketApp(wsUrl, on_message=on_message, on_error=on_error, on_close=on_close)
@@ -119,10 +175,17 @@ def tts_xunfei(text):
     ws.run_forever(sslopt={"cert_reqs": ssl.CERT_NONE})
 
 class ASRClient:
-    def __init__(self):
-        self.app_id = "9b3d20cd"    # 替换为实际的app_id
-        self.api_key = "7f888960caa145a509be3b939b84e3f8"   # 替换为实际的api_key
+    def __init__(self, ros_audio_pub):
+        self.app_id = "XXXXXXXX"    # 替换为rtasr实际的app_id
+        self.api_key = "XXXXXXXXXXXXXXXXXXXXXXX"   # 替换为rtasr实际的api_key
         self.face_detector = FaceDetect()
+        self.running = True
+        self.ros_audio_pub = ros_audio_pub
+        signal.signal(signal.SIGINT, self.signal_handler)
+        
+    def signal_handler(self, signum, frame):
+        print("\n正在停止程序...")
+        self.running = False
         
     def chat(self):
         # 初始化PyAudio
@@ -140,40 +203,45 @@ class ASRClient:
         silence_start = None
         start_time = time.time()
 
-        while True:
-            data = stream.read(CHUNK)
-            rms = audioop.rms(data, 2)  # 计算音量
+        try:
+            while self.running:
+                data = stream.read(CHUNK, exception_on_overflow=False)
+                rms = audioop.rms(data, 2)  # 计算音量
 
-            if rms > THRESHOLD:
-                if not recording:
-                    recording = True
-                    start_time = time.time()
-                    print("开始录音")
+                if rms > THRESHOLD:
+                    if not recording:
+                        recording = True
+                        start_time = time.time()
+                        print("开始录音")
+                        silence_start = None
+                    frames.append(data)
                     silence_start = None
-                frames.append(data)
-                silence_start = None
-            else:
-                if recording:
-                    if silence_start is None:
-                        silence_start = time.time()
-                    elif time.time() - silence_start > SILENCE_DURATION:
-                        recording = False
-                        break
+                else:
+                    if recording:
+                        if silence_start is None:
+                            silence_start = time.time()
+                        elif time.time() - silence_start > SILENCE_DURATION:
+                            recording = False
+                            break
 
-            if time.time() - start_time > RECORD_SECONDS:
-                break
+                if time.time() - start_time > RECORD_SECONDS:
+                    break
 
-        # 关闭流
-        stream.stop_stream()
-        stream.close()
-        audio.terminate()
+        except KeyboardInterrupt:
+            print("\n检测到键盘中断，正在停止...")
+        finally:
+            # 关闭流
+            stream.stop_stream()
+            stream.close()
+            audio.terminate()
 
-        # 保存录音文件
-        with wave.open(INPUT_FILE, 'wb') as wf:
-            wf.setnchannels(CHANNELS)
-            wf.setsampwidth(audio.get_sample_size(FORMAT))
-            wf.setframerate(RATE)
-            wf.writeframes(b''.join(frames))
+            # 只有在有录音数据时才保存文件
+            if frames:
+                with wave.open(INPUT_FILE, 'wb') as wf:
+                    wf.setnchannels(CHANNELS)
+                    wf.setsampwidth(audio.get_sample_size(FORMAT))
+                    wf.setframerate(RATE)
+                    wf.writeframes(b''.join(frames))
 
     def process_speech(self, text):
         """处理语音识别结果"""
@@ -189,13 +257,19 @@ class ASRClient:
             
             if detected_faces:
                 for i, face_name in enumerate(detected_faces):
-
                     tts_xunfei(f"{face_name}你好")
-                    os.system("play -q output.mp3")
+                    
+                    # 将PCM音频数据发布到ROS话题 /audio_data
+                    if os.path.exists("output.pcm"):
+                        self.ros_audio_pub.publish_pcm_audio_data("output.pcm")
+                    
                     rospy.sleep(0.5)  # 等待一小段时间再播报下一个
             else:
                 tts_xunfei(f"不好意思，我不认识你")
-                os.system("play -q output.mp3")
+                
+                # 将PCM音频数据发布到ROS话题 /audio_data
+                if os.path.exists("output.pcm"):
+                    self.ros_audio_pub.publish_pcm_audio_data("output.pcm")
 
         else:
             print("未检测到'是谁'关键词")
@@ -278,15 +352,31 @@ class ASRClient:
         print("connection closed")
 
 def main():
-    asr_client = ASRClient()
-    
-    while not rospy.is_shutdown():
-        asr_client.chat()
-        file_path = "input.pcm"
-        asr_client.start_recognition()
-        asr_client.send(file_path)
-        asr_client.trecv.join()
-        asr_client.close()
+    try:
+        asr_client = ASRClient(None)  # 先创建ASRClient，让FaceDetect初始化ROS节点
+        
+        # 然后创建ROS音频发布器实例
+        ros_audio_pub = ROSAudioPublisher()
+        
+        # 将音频发布器赋值给ASRClient
+        asr_client.ros_audio_pub = ros_audio_pub
+        
+        while not rospy.is_shutdown() and asr_client.running:
+            asr_client.chat()
+            if not asr_client.running:
+                break
+            file_path = "input.pcm"
+            asr_client.start_recognition()
+            asr_client.send(file_path)
+            asr_client.trecv.join()
+            asr_client.close()
+            
+    except rospy.ROSInterruptException:
+        print("ROS节点被中断")
+    except KeyboardInterrupt:
+        print("\n程序正在退出...")
+    finally:
+        print("程序已退出")
 
 if __name__ == '__main__':
     main()
