@@ -25,3 +25,6 @@ src/ros_plan/moveit_interface_plan/scripts/traj/*
 src/kuavo_slam_ws/LivoxViewer2
 
 __pycache__/
+
+# Aider files
+.aider*
