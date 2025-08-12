@@ -44,5 +44,6 @@ deploy_to_opensource:
     - echo "$CI_COMMIT_BRANCH 同步成功"
   only:
     - dev
+    - beta
     - master
     - /^opensource\/.*/
