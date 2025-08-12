@@ -23,6 +23,15 @@ deploy_to_opensource:
       fi
     - git reset --hard origin/$CI_COMMIT_BRANCH
     - git clean -df
+    - echo "Downloading MIT license template..."
+    - |
+      if ! wget -qO - https://kuavo.lejurobot.com/statics/mit_license.txt | sed "s/<YEAR>/$(date +%Y)/g; s/<COPYRIGHT HOLDER>/Leju（Shenzhen）Robotics Co.Ltd./g" > LICENSE; then
+        echo -e "\033[31mError: Failed to download MIT license template. Please check the URL or network connection.\033[0m"
+        echo -e "\033[31mRestoring working directory...\033[0m"
+        git reset --hard HEAD
+        git clean -df
+        exit 1
+      fi
     - rm .gitlab-ci.yml
     - git add . && git add -u
     - git config --global user.email $GIT_USER_EMAIL
@@ -36,5 +45,6 @@ deploy_to_opensource:
     - echo "$CI_COMMIT_BRANCH 同步成功"
   only:
     - dev
+    - beta
     - master
     - /^opensource\/.*/
