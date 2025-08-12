@@ -24,12 +24,13 @@ deploy_to_opensource:
     - git reset --hard origin/$CI_COMMIT_BRANCH
     - git clean -df
     - echo "Downloading MIT license template..."
-    - if ! wget -qO - https://kuavo.lejurobot.com/statics/mit_license.txt | sed "s/<YEAR>/$(date +%Y)/g; s/<COPYRIGHT HOLDER>/Leju（Shenzhen）Robotics Co.Ltd./g" > LICENSE; then
-        echo "Error: Failed to download MIT license template. Please check the URL or network connection.";
-        echo "Restoring working directory...";
-        git reset --hard HEAD;
-        git clean -df;
-        exit 1;
+    - |
+      if ! wget -qO - https://kuavo.lejurobot.com/statics/mit_license.txt | sed "s/<YEAR>/$(date +%Y)/g; s/<COPYRIGHT HOLDER>/Leju（Shenzhen）Robotics Co.Ltd./g" > LICENSE; then
+        echo "Error: Failed to download MIT license template. Please check the URL or network connection."
+        echo "Restoring working directory..."
+        git reset --hard HEAD
+        git clean -df
+        exit 1
       fi
     - rm .gitlab-ci.yml
     - git add . && git add -u
