@@ -1,41 +1,16 @@
 stages:
-  - deploy_to_opensource
+  - build_verify
+  - opensource_deploy
   - build_kuavo_slam_docker_image
   - build_kuavo_slam_docker_image_4test
   
-# 监听 dev 和 master 分支
-deploy_to_opensource:
-  stage: deploy_to_opensource
+build_verify:
+  stage: build_verify
   script:
-    - echo "Sync to opensource"
-    - cd $CI_PROJECT_DIR
-    - if git remote get-url "opensource_gitee" &>/dev/null; then
-        echo "远程仓库 opensource_gitee 已存在。";
-        git remote remove opensource_gitee;
-      fi
-    - git fetch --all
-    - git clean -dfx && git checkout .
-    - if git show-ref --verify --quiet refs/remotes/origin/$CI_COMMIT_BRANCH; then
-        echo "Branch $CI_COMMIT_BRANCH exists. Checking out.";
-        git checkout -f $CI_COMMIT_BRANCH;
-      else
-        echo "Branch $CI_COMMIT_BRANCH does not exist. Creating and pushing the branch.";
-        git checkout -b $CI_COMMIT_BRANCH;
-        git push origin $CI_COMMIT_BRANCH;
-      fi
-    - git reset --hard origin/$CI_COMMIT_BRANCH
-    - git clean -df
-    - echo "Downloading MIT license template..."
     - |
-      if ! wget -qO - https://kuavo.lejurobot.com/statics/mit_license.txt | sed "s/<YEAR>/$(date +%Y)/g; s/<COPYRIGHT HOLDER>/Leju（Shenzhen）Robotics Co.Ltd./g" > LICENSE; then
-        echo -e "\033[31mError: Failed to download MIT license template. Please check the URL or network connection.\033[0m"
-        echo -e "\033[31mRestoring working directory...\033[0m"
-        git reset --hard HEAD
-        git clean -df
-        exit 1
-      fi
-    - echo "执行 catkin build 进行编译测试...."
-    - |
+      echo "Build Verify: 开始编译与测试"
+      cd "$CI_PROJECT_DIR"
+
       echo "设置ROS环境并执行编译..."
       source /opt/ros/noetic/setup.bash
 
@@ -69,7 +44,37 @@ deploy_to_opensource:
       echo "编译 apriltag_ros 完成...."
       catkin build --workspace $CI_PROJECT_DIR
       echo "编译 kuavo_ros_application 完成..."
-    - git clean -df && git checkout .
+
+opensource_deploy:
+  stage: opensource_deploy
+  needs: ["build_verify"]
+  script:
+    - echo "Sync to opensource"
+    - cd $CI_PROJECT_DIR
+    - if git remote get-url "opensource_gitee" &>/dev/null; then
+        echo "远程仓库 opensource_gitee 已存在。";
+        git remote remove opensource_gitee;
+      fi
+    - git fetch --all
+    - git clean -dfx && git checkout .
+    - if git show-ref --verify --quiet refs/remotes/origin/$CI_COMMIT_BRANCH; then
+        echo "Branch $CI_COMMIT_BRANCH exists. Checking out.";
+        git checkout -f $CI_COMMIT_BRANCH;
+      else
+        echo "Branch $CI_COMMIT_BRANCH does not exist. Creating and pushing the branch.";
+        git checkout -b $CI_COMMIT_BRANCH;
+        git push origin $CI_COMMIT_BRANCH;
+      fi
+    - git reset --hard origin/$CI_COMMIT_BRANCH
+    - echo "Downloading MIT license template..."
+    - |
+      if ! wget -qO - https://kuavo.lejurobot.com/statics/mit_license.txt | sed "s/<YEAR>/$(date +%Y)/g; s/<COPYRIGHT HOLDER>/Leju（Shenzhen）Robotics Co.Ltd./g" > LICENSE; then
+        echo -e "\033[31mError: Failed to download MIT license template. Please check the URL or network connection.\033[0m"
+        echo -e "\033[31mRestoring working directory...\033[0m"
+        git reset --hard HEAD
+        git clean -df
+        exit 1
+      fi
     - rm .gitlab-ci.yml
     - git add . && git add -u
     - git config --global user.email $GIT_USER_EMAIL
@@ -86,7 +91,6 @@ deploy_to_opensource:
     - beta
     - master
     - /^opensource\/.*/
-
 
 # 生成 kuavo-slam docker 镜像
 build_kuavo_slam_docker_image:
