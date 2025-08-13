@@ -28,3 +28,4 @@ __pycache__/
 
 # Aider files
 .aider*
+mise.toml
