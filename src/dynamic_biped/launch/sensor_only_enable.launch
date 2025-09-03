@@ -13,7 +13,7 @@
         <arg name="enable_infra2"       default="false"/>
         <arg name="enable_sync"   value="true"/>
         <arg name="align_depth"   value="true"/>
-        <arg name="enable_pointcloud"   value="true"/>
+        <arg name="enable_pointcloud"   value="false"/>
     </include>
 
 </launch>
