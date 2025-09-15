@@ -57,10 +57,10 @@ find_package(catkin REQUIRED COMPONENTS
 # )
 
 ## Generate services in the 'srv' folder
-# add_service_files(
-#   FILES
-#   playmusic.srv
-# )
+ add_service_files(
+   FILES
+   audio_status.srv
+ )
 
 ## Generate actions in the 'action' folder
 # add_action_files(

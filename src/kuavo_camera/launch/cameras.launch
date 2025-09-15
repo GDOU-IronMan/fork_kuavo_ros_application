@@ -29,7 +29,7 @@
         <arg name="enable_infra2"       default="false"/>
         <arg name="enable_sync"   value="true"/>
         <arg name="align_depth"   value="true"/>
-        <arg name="enable_pointcloud"   value="true"/>
+        <arg name="enable_pointcloud"   value="false"/>
         <arg name="camera" value="head_camera" />
         <arg name="tf_prefix" value="head_camera" />
         <arg name="device_type" value="d4.5" /> <!-- Intel RealSense D435 -->
