@@ -32,6 +32,8 @@ import requests
 import numpy as np
 import rospy
 from std_msgs.msg import Int16MultiArray
+from kuavo_audio_player.srv import audio_status
+from std_srvs.srv import Trigger
 from rgb_device_select import CameraManager
 from tts_ws_python3_demo import tts_xunfei
 
@@ -95,6 +97,57 @@ class ROSKimiChatBot:
             print(f"错误: 找不到文件 {pcm_file_path}")
         except Exception as e:
             print(f"发布失败: {str(e)}")
+
+def wait_for_audio_completion():
+    """等待音频播放完成，同时检查缓冲区状态"""
+    try:
+        # 等待服务可用
+        rospy.wait_for_service('audio_status', timeout=10)
+        rospy.wait_for_service('get_used_audio_buffer_size', timeout=10)
+        
+        audio_status_service = rospy.ServiceProxy('audio_status', audio_status)
+        buffer_status_service = rospy.ServiceProxy('get_used_audio_buffer_size', Trigger)
+        
+        # 先检查是否有音频正在发布
+        initial_check = True
+        consecutive_empty_count = 0
+        
+        while not rospy.is_shutdown():
+            try:
+                # 检查音频状态（发布状态+缓冲区状态）
+                status_response = audio_status_service()
+                
+                # 检查缓冲区大小
+                buffer_response = buffer_status_service()
+                buffer_size = 0
+                if buffer_response.success:
+                    buffer_size = int(buffer_response.message)
+                
+                # 如果正在发布或缓冲区有数据，说明还在播放
+                is_playing = status_response.is_playing or buffer_size > 0
+                
+                if not is_playing:
+                    consecutive_empty_count += 1
+                    # 连续多次检查都是空闲状态，确保播放真正完成
+                    if consecutive_empty_count >= 3:
+                        if not initial_check:
+                            print("没有收音或音频播放完成，开始下一次识别")
+                        break
+                else:
+                    consecutive_empty_count = 0
+                    initial_check = False
+                    print(f"音频正在播放中(缓冲区:{buffer_size})，等待播放完成...")
+                    
+                time.sleep(0.3)  # 每0.3秒检查一次
+                
+            except rospy.ServiceException as e:
+                print(f"调用服务失败: {e}")
+                break
+                
+    except rospy.ROSException:
+        print("音频服务不可用，继续执行")
+    except Exception as e:
+        print(f"等待音频完成时出错: {e}")
 
 # 全局发布器实例
 ros_bot = None
@@ -211,6 +264,10 @@ def kimi_vision_chat(text):
     # 将PCM音频数据发布到ROS话题 /audio_data
     if os.path.exists("output.pcm") and ros_bot:
         ros_bot.publish_pcm_audio_data("output.pcm")
+        # 短暂等待确保音频数据进入缓冲区
+        time.sleep(0.5)
+        # 等待音频播放完成
+        wait_for_audio_completion()
 
 def search_impl(arguments: Dict[str, Any]) -> Any:
     return arguments
@@ -278,6 +335,10 @@ def kimi_network_chat(text):
     # 将PCM音频数据发布到ROS话题 /audio_data
     if os.path.exists("output.pcm") and ros_bot:
         ros_bot.publish_pcm_audio_data("output.pcm")
+        # 短暂等待确保音频数据进入缓冲区
+        time.sleep(0.5)
+        # 等待音频播放完成
+        wait_for_audio_completion()
 
 class Client():
     def __init__(self):
@@ -372,6 +433,11 @@ if __name__ == '__main__':
         cap = cv2.VideoCapture(rgb_index)  # 替换为实际的摄像头设备索引
         
         while not rospy.is_shutdown():
+            # 在开始录音前，先确保没有音频正在播放
+            print("检查音频播放状态...")
+            wait_for_audio_completion()
+            
+            print("开始新一轮语音识别...")
             recorder()
             file_path = "input.pcm"
             client = Client()

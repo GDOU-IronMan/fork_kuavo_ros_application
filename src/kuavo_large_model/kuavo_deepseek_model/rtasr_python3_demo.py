@@ -26,6 +26,7 @@ import logging
 import numpy as np
 import rospy
 from std_msgs.msg import Int16MultiArray
+from kuavo_audio_player.srv import audio_status
 from tts_ws_python3_demo import tts_xunfei
 
 file_format = "pcm"  # 支持 pcm
@@ -89,6 +90,32 @@ class ROSAudioPublisher:
             print(f"发布失败: {str(e)}")
 # 全局发布器实例
 audio_publisher = None
+
+def wait_for_audio_completion():
+    """等待音频播放完成"""
+    try:
+        # 等待音频状态服务可用
+        rospy.wait_for_service('audio_status', timeout=10)
+        audio_status_service = rospy.ServiceProxy('audio_status', audio_status)
+        
+        # 轮询音频播放状态
+        while not rospy.is_shutdown():
+            try:
+                response = audio_status_service()
+                if not response.is_playing:
+                    print("未检测到音频输入或音频播放完成，开始下一次识别")
+                    break
+                else:
+                    print("音频正在播放中，等待播放完成...")
+                    time.sleep(0.5)  # 每0.5秒检查一次
+            except rospy.ServiceException as e:
+                print(f"调用音频状态服务失败: {e}")
+                break
+                
+    except rospy.ROSException:
+        print("音频状态服务不可用，继续执行")
+    except Exception as e:
+        print(f"等待音频完成时出错: {e}")
 
 def chat():
     # 初始化PyAudio
@@ -179,6 +206,8 @@ def deepseek_chat(text):
         # 将PCM音频数据发布到ROS话题 /audio_data
         if os.path.exists("output.pcm") and audio_publisher:
             audio_publisher.publish_pcm_audio_data("output.pcm")
+            # 等待音频播放完成
+            wait_for_audio_completion()
         
     except requests.exceptions.HTTPError as err:
         print(f"HTTP错误: {err}")
@@ -273,6 +302,11 @@ if __name__ == '__main__':
         audio_publisher = ROSAudioPublisher()
         
         while not rospy.is_shutdown():
+            # 在开始录音前，先确保没有音频正在播放
+            print("检查音频播放状态...")
+            wait_for_audio_completion()
+            
+            print("开始新一轮语音识别...")
             chat()
             file_path = "input.pcm"
             client = Client()
