@@ -8,8 +8,8 @@ def main():
     robot_speech = RobotSpeech()
 
     if not robot_speech.establish_doubao_speech_connection(
-        app_id="5618452473", 
-        access_key="D4GwdZoLCLvWjp19JCJNr5OhtSuiUhpG"
+        app_id="xxxxx", 
+        access_key="xxxxx"
     ):
         return
 
