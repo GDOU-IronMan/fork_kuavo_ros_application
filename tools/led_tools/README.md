@@ -10,7 +10,7 @@
 
 ## 使用方法
 
-### 1. LED演示脚本（常规测试）
+### 1. LED演示脚本
 ```bash
 cd <kuavo_ros_application>/tools/led_tools
 python3 led_demo.py
@@ -66,7 +66,7 @@ cd <kuavo_ros_application>/tools/led_tools
 python3 led_comprehensive_test.py --list-presets
 ```
 
-### 3. 快速测试脚本
+### 3. 快速测试脚本（常规测试）
 
 ```bash
 cd <kuavo_ros_application>/tools/led_tools
