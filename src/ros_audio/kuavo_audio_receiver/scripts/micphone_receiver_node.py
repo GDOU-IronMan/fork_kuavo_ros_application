@@ -13,7 +13,6 @@ except ImportError:
 import rospy
 from kuavo_msgs.msg import AudioReceiverData
 import numpy as np
-from scipy.signal import resample
 try:
     import samplerate
 except ImportError:
@@ -42,12 +41,13 @@ def suppress_alsa_error():
 class AudioReceiver:
     """
     A class to receive audio from a microphone and publish it to a ROS topic.
+    采用短周期开关音频流的方式，避免长时间占用设备。
     """
 
     def __init__(self, node_name="audio_receiver_node", topic_name="/micphone_data",
-                 chunk_size=1024, record_seconds=5,
+                 chunk_size=1024,
                  target_mic_keywords=["Jieli Technology", "USB Composite Device"],
-                 target_sample_rate=16000): # 添加目标采样率参数
+                 target_sample_rate=16000): 
         """
         Initializes the AudioReceiver.
 
@@ -55,52 +55,54 @@ class AudioReceiver:
             node_name (str): ROS node name.
             topic_name (str): ROS topic name to publish audio data.
             chunk_size (int): Number of audio frames per buffer.
-            record_seconds (int): Placeholder for total recording duration (can be continuous).
             target_mic_keywords (list): List of keywords to identify the desired microphone.
+            target_sample_rate (int): Target sample rate for output.
         """
         rospy.init_node(node_name)
         self.publisher = rospy.Publisher(topic_name, AudioReceiverData, queue_size=10)
         
-        with suppress_alsa_error():
-            self.audio = pyaudio.PyAudio()
-        self.FORMAT = pyaudio.paInt16  # Fixed audio format: 16-bit integer
+        # 设置环境变量，强制使用ALSA后端
+        os.environ['PULSE_RUNTIME_PATH'] = '/dev/null'
+        os.environ['PULSE_STATE_PATH'] = '/dev/null'
+        os.environ['PULSE_CLIENTCONFIG'] = '/dev/null'
+        
+        self.FORMAT = pyaudio.paInt16
         self.CHUNK = chunk_size
-        self.RECORD_SECONDS = record_seconds # This is more for example/initialization, can run continuously
 
-        self.stream = None
         self.input_device_index = None
         self.mic_channels = None
         self.mic_rate = None
         self.target_mic_keywords = target_mic_keywords
         self.target_sample_rate = target_sample_rate
 
-        self._find_and_initialize_microphone()
+        # 查找设备信息
+        self._find_microphone_info()
 
-    def _find_and_initialize_microphone(self):
+    def _find_microphone_info(self):
         """
-        Finds the specified microphone and sets up its audio parameters.
+        查找指定麦克风的设备信息
         """
-        # rospy.loginfo("--- Available Audio Input Devices ---")
-
+        rospy.loginfo("查找音频输入设备...")
+        
         attempt_count = 0
         while not rospy.is_shutdown():
+            # 临时创建PyAudio实例来查询设备
             with suppress_alsa_error():
-                info = self.audio.get_host_api_info_by_index(0)
-                num_devices = info.get('deviceCount')
+                temp_audio = pyaudio.PyAudio()
+                try:
+                    info = temp_audio.get_host_api_info_by_index(0)
+                    num_devices = info.get('deviceCount')
 
-                input_devices = []
-                for i in range(0, num_devices):
-                    device_info = self.audio.get_device_info_by_host_api_device_index(0, i)
-                    if device_info.get('maxInputChannels') > 0:
-                        input_devices.append(device_info)
-            
-            # 显示所有可用设备
-            # for device in input_devices:
-            #     rospy.loginfo(f"Device Index: {device['index']}, Name: {device['name']}, "
-            #                     f"Input Channels: {device['maxInputChannels']}, Default Sample Rate: {device['defaultSampleRate']}")
+                    input_devices = []
+                    for i in range(0, num_devices):
+                        device_info = temp_audio.get_device_info_by_host_api_device_index(0, i)
+                        if device_info.get('maxInputChannels') > 0:
+                            input_devices.append(device_info)
+                finally:
+                    temp_audio.terminate()
 
             if not input_devices:
-                rospy.logerr("Error: No audio input devices found. Please check microphone connection or drivers.")
+                rospy.logerr("Error: No audio input devices found.")
                 rospy.signal_shutdown("No audio input devices.")
                 return
 
@@ -109,150 +111,157 @@ class AudioReceiver:
                 if any(keyword in device['name'] for keyword in self.target_mic_keywords):
                     self.input_device_index = device['index']
                     selected_device_info = device
-                    rospy.loginfo(f"\n--- Successfully selected device: {device['name']} (Index: {device['index']}) ---")
+                    rospy.loginfo(f"找到目标设备: {device['name']} (Index: {device['index']})")
                     break
 
             if self.input_device_index is None:
                 attempt_count += 1
                 if attempt_count >= 3:
-                    rospy.logwarn(f"未找到音频输入设备，已尝试3次，退出节点。")
+                    rospy.logwarn("未找到音频输入设备，已尝试3次，退出节点。")
                     rospy.signal_shutdown("Target microphone not found after 3 attempts.")
                     return
-                # rospy.logwarn(f"未找到与关键词 {self.target_mic_keywords} 匹配的设备，等待设备连接...")
-                rospy.sleep(3.0)  # 等待3秒后重新检测
+                rospy.sleep(3.0)
             else:
                 break
 
         if selected_device_info:
             self.mic_rate = int(selected_device_info['defaultSampleRate'])
             self.mic_channels = int(selected_device_info['maxInputChannels'])
-            rospy.loginfo(f"Device parameters: Sample Rate={self.mic_rate}Hz, Channels={self.mic_channels}")
+            rospy.loginfo(f"设备参数: 采样率={self.mic_rate}Hz, 声道数={self.mic_channels}")
         else:
-            rospy.logerr("Could not determine device parameters. Using default values, which might cause issues.")
-            # Fallback to hardcoded defaults if selection fails
+            rospy.logerr("无法确定设备参数，使用默认值。")
             self.mic_rate = 48000
             self.mic_channels = 1
 
+    def _open_stream(self):
+        """
+        打开音频流
+        返回: (audio, stream) 元组
+        """
         try:
-            self.stream = self.audio.open(format=self.FORMAT,
-                                          channels=self.mic_channels,
-                                          rate=self.mic_rate,
-                                          input=True,
-                                          input_device_index=self.input_device_index,
-                                          frames_per_buffer=self.CHUNK)
-            rospy.loginfo("Microphone stream successfully opened.")
-            rospy.loginfo(f"Listening with parameters: Sample Rate={self.mic_rate}Hz, "
-                          f"Channels={self.mic_channels}, Format=paInt16, Chunk Size={self.CHUNK}")
-
+            with suppress_alsa_error():
+                audio = pyaudio.PyAudio()
+                stream = audio.open(
+                    format=self.FORMAT,
+                    channels=self.mic_channels,
+                    rate=self.mic_rate,
+                    input=True,
+                    input_device_index=self.input_device_index,
+                    frames_per_buffer=self.CHUNK
+                )
+            return audio, stream
         except Exception as e:
-            rospy.logerr(f"Failed to open microphone stream: {e}")
+            rospy.logerr(f"打开音频流失败: {e}")
+            return None, None
+
+    def _close_stream(self, audio, stream):
+        """
+        关闭音频流并释放资源
+        """
+        try:
+            if stream:
+                stream.stop_stream()
+                stream.close()
+            if audio:
+                audio.terminate()
+        except Exception as e:
+            rospy.logerr(f"关闭音频流时出错: {e}")
 
     def start_listening_and_publishing(self):
         """
-        开始连续监听麦克风并发布数据。
+        持续采集音频流并发布，采用短周期开关策略
         """
-        if self.stream is None:
-            return
-
-        rospy.loginfo(f"开始音频流并发布数据 (原始采样率: {self.mic_rate}Hz, 目标采样率: {self.target_sample_rate}Hz)...")
+        rospy.loginfo(f"开始持续音频采集 (采样率: {self.mic_rate}Hz → {self.target_sample_rate}Hz)...")
+        
         try:
             while not rospy.is_shutdown():
-                data = self.stream.read(self.CHUNK, exception_on_overflow=False) 
-                
-                # 将字节数据转换为 NumPy 数组进行处理。注意 pyaudio 默认输出的是 little-endian。
-                # samplerate 期望 float32 或 float64 类型。
-                audio_np = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0 # 归一化到 -1.0 到 1.0
-
-                # --- 执行降采样 ---
-                if self.mic_rate != self.target_sample_rate:
-
-                    downsampled_audio_float = samplerate.resample(
-                        audio_np, 
-                        self.target_sample_rate / self.mic_rate,
-                        converter_type='sinc_fastest'
-                    )
-                    
-                    # 转换回 int16。需要先将浮点数数据乘以 32767，然后进行裁剪以防止溢出。
-                    downsampled_audio = np.clip(downsampled_audio_float * 32767, -32768, 32767).astype(np.int16)
-                    
-
-                    # rospy.loginfo(f"已将 {self.mic_rate}Hz 的音频数据使用 samplerate 降采样到 {self.target_sample_rate}Hz. "
-                    #               f"原始数据点: {len(audio_np)}, 降采样后数据点: {len(downsampled_audio)}")
-
-                    
-                    processed_data = downsampled_audio.tobytes() # 转换回字节
-                else:
-                    processed_data = data # 如果采样率一致，则不进行降采样，直接使用原始数据
-
-                audio_msg = AudioReceiverData()
-                audio_msg.data = processed_data 
-                self.publisher.publish(audio_msg)
+                # 等待音频播放完成
                 self.wait_for_audio_completion()
-                # rospy.loginfo(f"发布了 {len(processed_data)} 字节的音频数据。") 
+                
+                # 打开音频流
+                audio, stream = self._open_stream()
+                if not audio or not stream:
+                    rospy.logwarn("无法打开音频流，等待3秒后重试...")
+                    rospy.sleep(3.0)
+                    continue
+                
+                rospy.loginfo("音频流已打开，开始采集...")
+                stream_start_time = time.time()
+                
+                while not rospy.is_shutdown():
+                    
+                    try:
+                        # 读取音频数据
+                        data = stream.read(self.CHUNK, exception_on_overflow=False)
+                        
+                        # 转换为numpy数组
+                        audio_np = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0
 
+                        # 降采样（如果需要）
+                        if self.mic_rate != self.target_sample_rate:
+                            downsampled_audio_float = samplerate.resample(
+                                audio_np, 
+                                self.target_sample_rate / self.mic_rate,
+                                converter_type='sinc_fastest'
+                            )
+                            downsampled_audio = np.clip(downsampled_audio_float * 32767, -32768, 32767).astype(np.int16)
+                            processed_data = downsampled_audio.tobytes()
+                        else:
+                            processed_data = data
+
+                        # 发布到ROS话题
+                        audio_msg = AudioReceiverData()
+                        audio_msg.data = processed_data 
+                        self.publisher.publish(audio_msg)
+                        
+                    except Exception as e:
+                        rospy.logerr(f"读取音频数据时出错: {e}")
+                        break
+                
+                # 关闭当前流
+                self._close_stream(audio, stream)
+                rospy.loginfo("音频流已关闭，准备重新打开...")
+                
+                # 短暂延迟，让设备完全释放
+                rospy.sleep(0.1)
+                
         except KeyboardInterrupt:
-            rospy.loginfo("用户中断音频录制。")
+            rospy.loginfo("用户中断程序")
         except Exception as e:
-            rospy.logerr(f"音频流过程中发生错误: {e}")
-        finally:
-            self.stop_listening()
-
-    def stop_listening(self):
-        """
-        Stops the audio stream and terminates PyAudio.
-        """
-        if self.stream:
-            self.stream.stop_stream()
-            self.stream.close()
-            rospy.loginfo("Audio stream stopped and closed.")
-        if self.audio:
-            self.audio.terminate()
-            rospy.loginfo("PyAudio terminated.")
-        rospy.loginfo("Audio Receiver node shut down.")
+            rospy.logerr(f"运行过程中发生错误: {e}")
 
     def wait_for_audio_completion(self):
         """等待音频播放完成（通过连续非播放状态判断）"""
         try:
-            # 等待音频状态服务可用
             rospy.wait_for_service('audio_status', timeout=10)
             audio_status_service = rospy.ServiceProxy('audio_status', audio_status)
             
-            # 连续检测到"非播放"状态的次数
             consecutive_not_playing = 0
-            # 需要连续检测到多少次"非播放"才认为播放完成（可根据实际情况调整）
-            required_consecutive = 10  # 连续3次（1.5秒）视为稳定
-            check_interval = 0.1  # 每次检测间隔0.5秒
+            required_consecutive = 10
+            check_interval = 0.1
             
-            # 轮询音频播放状态
             response = audio_status_service()
             if response.is_playing:
                 while not rospy.is_shutdown():
                     try:
                         response = audio_status_service()
                         if not response.is_playing:
-                            # 当前未播放，计数器+1
                             consecutive_not_playing += 1
-                            print(f"未播放，连续计数: {consecutive_not_playing}/{required_consecutive}")
-                            
-                            # 达到连续稳定次数，确认播放完成
                             if consecutive_not_playing >= required_consecutive:
-                                #print("音频已完全播放完毕，开始下一次识别")
                                 break
                         else:
-                            # 当前正在播放，重置计数器
                             consecutive_not_playing = 0
-                            #print("音频正在播放中，等待播放完成...")
                         
                         time.sleep(check_interval)
                         
                     except rospy.ServiceException as e:
-                        print(f"调用音频状态服务失败: {e}")
+                        rospy.logwarn(f"调用音频状态服务失败: {e}")
                         break
                     
         except rospy.ROSException:
-            print("音频状态服务不可用，继续执行")
+            pass
         except Exception as e:
-            print(f"等待音频完成时出错: {e}")
+            rospy.logwarn(f"等待音频完成时出错: {e}")
 
 
 if __name__ == '__main__':
@@ -260,8 +269,8 @@ if __name__ == '__main__':
         receiver = AudioReceiver(
             node_name="kuavo_audio_receiver",
             topic_name="/micphone_data",
-            chunk_size=1024, # 根据你的延迟/缓冲区需求进行调整
-            target_sample_rate=16000 # 设置目标降采样频率为 16kHz
+            chunk_size=1024,
+            target_sample_rate=16000
         )
         receiver.start_listening_and_publishing()
     except rospy.ROSInterruptException:
