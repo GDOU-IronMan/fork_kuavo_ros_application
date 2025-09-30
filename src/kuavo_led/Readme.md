@@ -5,8 +5,9 @@
 ### 使用说明
 - 将规则文件放到以下目录：
 ```bash
-    cp ~/kuavo_ros_application/src/kuavo_led/rules/99-led.rules /etc/udev/rules.d/
+    sudo cp ~/kuavo_ros_application/src/kuavo_led/rules/99-led.rules /etc/udev/rules.d/
     加载规则：
+    sudo usermod -a -G dialout $USER
     sudo udevadm control --reload-rules
     sudo udevadm trigger
 

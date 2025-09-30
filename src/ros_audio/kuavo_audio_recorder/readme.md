@@ -18,4 +18,11 @@ chmod +x test_record.sh
 ```
 录制好的文件在`~/kuavo_ros_application/src/ros_audio/kuavo_audio_recorder/scripts`目录下。
 
+### 声卡被占用：
+
+```bash
+sudo alsa force-reload
+
+sudo pkill -f pulseaudio
+```
 

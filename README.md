@@ -93,6 +93,15 @@ cd ~/kuavo_ros_application
 # 拉取开源仓库时默认为master分支
 source /opt/ros/noetic/setup.bash
 
+# 安装依赖
+chmod +x ./src/kuavo_speech_synthesis/install.sh
+sudo ./install.sh
+sudo apt-get install portaudio19-dev python3-pyaudio
+pip install pyyaml pygame SpeechRecognition  websocket-client pyserial argparse
+
+# 构建雷达导航功能包
+./src/kuavo_slam_ws/build_kuavo_slam_ws.sh
+
 catkin build apriltag_ros  # 优先编译apriltag_ros
 catkin build               # 之前所有功能包进行编译
 ```
@@ -119,7 +128,22 @@ roslaunch dynamic_biped load_robot_head.launch use_orbbec:=true enable_wrist_cam
   - all_enable 启动相机时是否启用yolo检测及二维码检测功能
   - enable_wrist_camera 是否使用手腕相机
 
-### (3) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
+### (3) 启动 websocket 服务
+
+在启动机器人站起来后，运行：
+
+```bash
+cd ~/kuavo_ros_application
+source /opt/ros/noetic/setup.bash
+catkin build kuavo_msgs
+source ~/kuavo_ros_application/devel/setup.bash 
+roslaunch rosbridge_server rosbridge_websocket.launch port:=9090
+```
+
+然后可以使用 kuavo_humanoid_sdk 的 websocket 模式通过 9090 端口远程控制机器人。
+
+
+### (4) `根据个人对于上位机的使用需求，启动不同的demo的launch文件，具体可查看docs/How_to_use_demo的上位机案例`
 
 ## 环境配置
 
@@ -206,3 +230,7 @@ ip addr show
 5. 打开 VNC 查看 Rviz 输出
 
     上位机VNC地址为: IP:5902
+
+## SLAM 系统
+
+[SLAM 系统使用说明](src/kuavo_slam_ws/README.md)
