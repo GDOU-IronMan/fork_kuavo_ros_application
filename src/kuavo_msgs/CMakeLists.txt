@@ -79,6 +79,7 @@ add_message_files(
   yoloDetection.msg
   AprilTagDetection.msg
   AprilTagDetectionArray.msg
+  AudioReceiverData.msg
 
   # motion_capture_ik
   robotArmQVVD.msg
