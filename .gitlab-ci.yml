@@ -3,7 +3,7 @@ stages:
   - opensource_deploy
   - build_kuavo_slam_docker_image
   - build_kuavo_slam_docker_image_4test
-  
+
 build_verify:
   stage: build_verify
   script:
@@ -75,6 +75,7 @@ opensource_deploy:
         git clean -df
         exit 1
       fi
+    - rm -rf ci_scripts/
     - rm .gitlab-ci.yml
     - git add . && git add -u
     - git config --global user.email $GIT_USER_EMAIL
@@ -91,6 +92,46 @@ opensource_deploy:
     - beta
     - master
     - /^opensource\/.*/
+
+opensource_tag_sync:
+  stage: opensource_deploy
+  script:
+    - echo "Sync tag $CI_COMMIT_TAG to opensource_gitee"
+    - if [ -z "$CI_COMMIT_TAG" ]; then
+        echo "CI_COMMIT_TAG is empty, nothing to sync.";
+        exit 0;
+      fi
+    - cd $CI_PROJECT_DIR
+    - git config --global user.email "$GIT_USER_EMAIL"
+    - git config --global user.name "$GIT_USER_NAME"
+    - if git remote get-url "opensource_gitee" &>/dev/null; then
+        echo "远程仓库 opensource_gitee 已存在，重新添加。";
+        git remote remove opensource_gitee;
+      fi
+    - git remote add opensource_gitee git@gitee.com:leju-robot/kuavo_ros_application.git
+    - git fetch opensource_gitee --tags --prune
+    - target_commit=$(git --no-pager log --remotes=opensource_gitee --grep="sync $CI_PROJECT_URL/commit/$CI_COMMIT_SHA" -1 --format="%H")
+    - if [ -z "$target_commit" ]; then
+        echo "在 opensource_gitee 中未找到匹配 commit";
+        echo "sync $CI_PROJECT_URL/commit/$CI_COMMIT_SHA";
+        exit 1;
+      fi
+    - echo "找到匹配 commit $target_commit，准备推送 tag $CI_COMMIT_TAG"
+    - existing_tag=$(git ls-remote --tags opensource_gitee "$CI_COMMIT_TAG" | awk '{print $1}')
+    - if [ -n "$existing_tag" ]; then
+        if [ "$existing_tag" = "$target_commit" ]; then
+          echo "Tag $CI_COMMIT_TAG 已存在且指向相同 commit，无需推送";
+          exit 0;
+        else
+          echo "Tag $CI_COMMIT_TAG 已存在，将更新到 $target_commit";
+        fi;
+      fi
+    - git tag -f "$CI_COMMIT_TAG" "$target_commit"
+    - git push --force opensource_gitee "refs/tags/$CI_COMMIT_TAG"
+    - git tag -d "$CI_COMMIT_TAG"
+    - echo "Tag $CI_COMMIT_TAG 同步完成"
+  only:
+    - tags
 
 # 生成 kuavo-slam docker 镜像
 build_kuavo_slam_docker_image:
