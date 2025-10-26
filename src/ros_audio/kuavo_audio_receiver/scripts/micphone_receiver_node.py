@@ -17,7 +17,7 @@ try:
     import samplerate
 except ImportError:
     print("samplerate 未安装，先安装 samplerate")
-    command = "pip install samplerate -i https://mirrors.aliyun.com/pypi/simple/ --no-input"
+    command = "pip install samplerate==0.2.1 -i https://mirrors.aliyun.com/pypi/simple/ --no-input"
     os.system(command)
     import samplerate
 
@@ -175,8 +175,6 @@ class AudioReceiver:
         
         try:
             while not rospy.is_shutdown():
-                # 等待音频播放完成
-                self.wait_for_audio_completion()
                 
                 # 打开音频流
                 audio, stream = self._open_stream()
@@ -213,6 +211,8 @@ class AudioReceiver:
                         audio_msg = AudioReceiverData()
                         audio_msg.data = processed_data 
                         self.publisher.publish(audio_msg)
+                        # 等待音频播放完成
+                        self.wait_for_audio_completion()
                         
                     except Exception as e:
                         rospy.logerr(f"读取音频数据时出错: {e}")
