@@ -101,9 +101,20 @@ cd <kuavo_ros_application>/tools/led_tools
 ## 注意事项
 
 1. **纯硬件模式**: 直接通过串口控制LED，无需ROS环境
-2. 自动安装所需的pyserial库
+2. 自动安装所需的 pyserial 库（使用清华源镜像，版本 3.5）
 3. 所有测试完成后会自动关闭LED
 4. 可以随时按 `Ctrl+C` 中断测试并安全关闭LED
+
+## 依赖库说明
+
+脚本会自动检测并安装所需的依赖库：
+- **pyserial 3.5**: 用于串口通信
+- **镜像源**: 使用清华大学 PyPI 镜像 (https://pypi.tuna.tsinghua.edu.cn/simple) 加速下载
+
+如需手动安装依赖，可执行：
+```bash
+python3 -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple pyserial==3.5
+```
 
 ## 故障排除
 

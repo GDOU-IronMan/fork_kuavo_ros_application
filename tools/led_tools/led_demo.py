@@ -13,7 +13,7 @@ try:
 except ImportError:
     import subprocess
     print("正在安装pyserial库...")
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "pyserial"])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-i", "https://pypi.tuna.tsinghua.edu.cn/simple", "pyserial==3.5"])
     import serial
 
 class LEDController:
