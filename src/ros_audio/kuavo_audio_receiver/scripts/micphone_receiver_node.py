@@ -243,6 +243,7 @@ class AudioReceiver:
             response = audio_status_service()
             if response.is_playing:
                 while not rospy.is_shutdown():
+                    self.publisher.publish(b'\x00' * 800)
                     try:
                         response = audio_status_service()
                         if not response.is_playing:
