@@ -1,3 +1,5 @@
 src/edgeboard_service/yolov3-python/model/model.pdiparams filter=lfs diff=lfs merge=lfs -text
 src/kuavo_slam_ws/open3d-devel-linux-x86_64-cxx11-abi-0.19.0.tar.xz filter=lfs diff=lfs merge=lfs -text
 src/kuavo_slam_ws/LivoxViewer2/LivoxViewer2/Binaries/Linux/LivoxViewer2 filter=lfs diff=lfs merge=lfs -text
+*.pdiparams filter=lfs diff=lfs merge=lfs -text
+*.tar.xz filter=lfs diff=lfs merge=lfs -text
